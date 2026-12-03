@@ -3,6 +3,15 @@
 Computational regenerative medicine, geroscience, robotics, and closed-loop habitat tooling.
 These are personal hobby and learning projects, developed with substantial assistance from AI coding, search, and retrieval tools.
 
+## Living Settlement Sim (3D Browser & Desktop Simulator)
+
+**[Play Live in Your Browser (WebAssembly)](https://dylanstechmann.github.io/living-settlement-sim/)** · **[Source Repository (`living-settlement-sim`)](https://github.com/dylanstechmann/living-settlement-sim)**
+
+An open-source, Fable-II-inspired 3D hidden underground Bell Labs–style research settlement and concealed surface parcel built in **Godot 4.7.2 + Jolt Physics** (100% client-side dual Multi-Threaded / Single-Threaded WebAssembly with automatic iPhone/iOS Safari fallback + native Linux/Windows/macOS builds):
+- **1st / 3rd-Person Exploration & Parkour:** Walk, jump, climb ladders, mantle ledges, and explore the underground labs, hydroponic grow rooms, robot workshop, drone lab, bioprinting/regen wing, kitchen, and concealed surface yard.
+- **Modular Humanoid Robots & Dialogue:** Command `Atlas-01` and `PocketPal-02` to follow you, report live drone fabrication telemetry, swap modular parts in the workshop, recharge, and tend labs or recreation zones.
+- **Closed-Loop Economy & Zero Safety Lockouts:** Fund satellite internet and hard-to-synthesize research consumables via remote freelance contracts or surface gigs while researching eternal-youth closed-loop milestones — with honest warning alerts and real simulated failure consequences rather than artificial player lockouts.
+
 ## Interactive Settlement-007 Portfolio & Virtual-Cell Explorer
 
 **[Open the Live Interactive Playground](https://dylanstechmann.github.io/dylanstechmann/)** ([source `docs/index.html`](docs/index.html))

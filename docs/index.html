@@ -1,0 +1,2023 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Settlement-007 Portfolio &amp; Virtual-Cell Explorer — Interactive Playground</title>
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #0b1018;
+  --bg-elev: #111827;
+  --surface: #161f2f;
+  --surface-2: #1d283d;
+  --border: #2a3952;
+  --border-strong: #3d5275;
+  --text: #e6edf7;
+  --text-muted: #98a9c4;
+  --accent: #38bdf8;
+  --accent-strong: #0ea5e9;
+  --accent-green: #34d399;
+  --accent-amber: #fbbf24;
+  --accent-purple: #c084fc;
+  --accent-rose: #fb7185;
+  --scrollbar-track: #0e1522;
+  --scrollbar-thumb: #3b4f6e;
+  --font-ui: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  accent-color: var(--accent);
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+}
+
+@supports not (scrollbar-color: auto) {
+  *::-webkit-scrollbar { width: 10px; height: 10px; }
+  *::-webkit-scrollbar-track { background: var(--scrollbar-track); }
+  *::-webkit-scrollbar-thumb { background: var(--scrollbar-thumb); border-radius: 999px; }
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-ui);
+  font-size: 14px;
+  line-height: 1.45;
+  min-height: 100vh;
+}
+
+button, input, select, textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.app {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  min-height: 100vh;
+}
+
+/* Header */
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 18px;
+  background: var(--bg-elev);
+  border-bottom: 1px solid var(--border);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.brand-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--accent-green);
+  box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.2);
+}
+
+.brand h1 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.brand-meta {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.badge-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-family: var(--font-mono);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
+}
+
+.pill.ok { border-color: rgba(52, 211, 153, 0.45); color: #86efac; }
+.pill.warn { border-color: rgba(251, 191, 36, 0.45); color: #fde68a; }
+.pill.info { border-color: rgba(56, 189, 248, 0.45); color: #bae6fd; }
+
+/* Main split layout */
+.workspace {
+  display: grid;
+  grid-template-columns: 330px minmax(0, 1fr);
+  min-height: 0;
+}
+
+@media (max-width: 960px) {
+  .workspace { grid-template-columns: 1fr; }
+}
+
+/* Sidebar */
+.sidebar {
+  background: var(--bg-elev);
+  border-right: 1px solid var(--border);
+  padding: 14px;
+  overflow-y: auto;
+  max-height: calc(100vh - 185px);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+@media (max-width: 960px) {
+  .sidebar { max-height: none; border-right: 0; border-bottom: 1px solid var(--border); }
+}
+
+.ctrl-group {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 11px 12px;
+}
+
+.ctrl-group h2 {
+  margin: 0 0 9px;
+  font-size: 11.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.preset-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 6px;
+}
+
+.preset-btn {
+  text-align: left;
+  padding: 7px 10px;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: var(--bg-elev);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.preset-btn:hover { border-color: var(--accent); background: var(--surface-2); }
+.preset-btn[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: rgba(56, 189, 248, 0.14);
+}
+
+.preset-btn strong { font-size: 12.5px; font-weight: 600; }
+.preset-btn span { font-size: 11px; color: var(--text-muted); }
+
+.check-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.check-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  flex: none;
+}
+
+.line-swatch {
+  width: 18px;
+  height: 0;
+  border-top: 2px solid currentColor;
+  flex: none;
+}
+.line-swatch.dashed { border-top-style: dashed; }
+.line-swatch.dotted { border-top-style: dotted; }
+
+/* Domain chips */
+.chip-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.chip {
+  padding: 4px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--bg-elev);
+  font-size: 11.5px;
+  cursor: pointer;
+}
+
+.chip:hover { border-color: var(--accent); }
+.chip[aria-pressed="true"] {
+  background: rgba(56, 189, 248, 0.18);
+  border-color: var(--accent);
+  color: #e0f2fe;
+  font-weight: 600;
+}
+
+.select-input {
+  width: 100%;
+  margin-top: 8px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--bg-elev);
+  font-size: 12.5px;
+}
+
+/* Native Range Sliders (Modern Web Guidance compliant) */
+.slider-row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: 10px;
+}
+.slider-row:last-child { margin-bottom: 0; }
+
+.slider-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 12px;
+}
+
+.slider-val {
+  font-family: var(--font-mono);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+input[type="range"] {
+  --slider-track-size: 6px;
+  --slider-thumb-size: 16px;
+  --slider-track-color: #26344a;
+  --slider-fill-color: var(--accent);
+  --slider-thumb-color: #e0f2fe;
+  --attr-min: 0;
+  --attr-max: 100;
+  --control-value: 50;
+  --slider-progress: calc(progress(var(--control-value), var(--attr-min), var(--attr-max)) * 100%);
+  appearance: none;
+  inline-size: 100%;
+  block-size: 28px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+@supports not (opacity: progress(1, 0, 100)) {
+  input[type="range"] {
+    --slider-progress: calc((var(--control-value) - var(--attr-min)) / (var(--attr-max) - var(--attr-min)) * 100%);
+  }
+}
+
+input[type="range"]::-webkit-slider-runnable-track {
+  block-size: var(--slider-track-size);
+  border-radius: 999px;
+  background: linear-gradient(to right, var(--slider-fill-color) var(--slider-progress), var(--slider-track-color) var(--slider-progress));
+}
+
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  inline-size: var(--slider-thumb-size);
+  block-size: var(--slider-thumb-size);
+  margin-block-start: calc((var(--slider-track-size) - var(--slider-thumb-size)) / 2);
+  border: 2px solid var(--accent-strong);
+  border-radius: 50%;
+  background: var(--slider-thumb-color);
+}
+
+input[type="range"]::-moz-range-track {
+  block-size: var(--slider-track-size);
+  border-radius: 999px;
+  background: var(--slider-track-color);
+}
+
+input[type="range"]::-moz-range-progress {
+  block-size: var(--slider-track-size);
+  border-radius: 999px;
+  background: var(--slider-fill-color);
+}
+
+input[type="range"]::-moz-range-thumb {
+  inline-size: var(--slider-thumb-size);
+  block-size: var(--slider-thumb-size);
+  border: 2px solid var(--accent-strong);
+  border-radius: 50%;
+  background: var(--slider-thumb-color);
+}
+
+.seg-row {
+  display: flex;
+  gap: 5px;
+  margin-top: 6px;
+}
+
+.seg-btn {
+  flex: 1;
+  padding: 5px 6px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--bg-elev);
+  font-size: 11.5px;
+  cursor: pointer;
+  text-align: center;
+}
+.seg-btn[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: rgba(56, 189, 248, 0.16);
+  color: #e0f2fe;
+  font-weight: 600;
+}
+
+details.adv-box {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 9px 12px;
+}
+
+details.adv-box summary {
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+  list-style: none;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+details.adv-box summary::after { content: "▸"; font-size: 11px; }
+details.adv-box[open] summary::after { content: "▾"; }
+details.adv-box .adv-body { margin-top: 10px; display: flex; flex-direction: column; gap: 8px; }
+
+/* Comments sidebar list */
+.comment-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  max-height: 180px;
+  overflow-y: auto;
+}
+
+.comment-card {
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent-amber);
+  border-radius: 6px;
+  padding: 7px 9px;
+  font-size: 12px;
+}
+
+.comment-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 3px;
+}
+
+.comment-target { font-weight: 600; color: #fde68a; font-size: 11.5px; }
+
+.icon-del {
+  background: transparent;
+  border: 0;
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 1px 5px;
+  border-radius: 4px;
+}
+.icon-del:hover { color: var(--accent-rose); background: rgba(251, 113, 133, 0.14); }
+
+.empty-note { font-size: 12px; color: var(--text-muted); margin: 0; }
+
+/* Right Main Preview Area */
+.main-pane {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* Accessible Tabs (Modern Web Guidance compliant: no padding/bg on panel itself, border-bottom pseudo-element indicator) */
+.tablist {
+  display: flex;
+  overflow-x: auto;
+  background: var(--bg-elev);
+  border-bottom: 1px solid var(--border);
+  padding: 0 14px;
+  gap: 6px;
+}
+
+.tablist [role="tab"] {
+  position: relative;
+  flex: none;
+  background: transparent;
+  border: 0;
+  padding: 11px 14px;
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 550;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.tablist [role="tab"]:hover { color: var(--text); }
+
+.tablist [role="tab"][aria-selected="true"] {
+  color: var(--accent);
+}
+
+.tablist [role="tab"][aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  border-block-end: 3px solid var(--accent);
+}
+
+.panels-host {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  max-height: calc(100vh - 230px);
+}
+
+@media (max-width: 960px) {
+  .panels-host { max-height: none; }
+}
+
+.panel-inner {
+  padding: 14px 16px 20px;
+}
+
+/* Tab 1: Architecture Map */
+.canvas-shell {
+  position: relative;
+  background: #090d14;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.canvas-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  font-size: 12px;
+}
+
+.zoom-ctrls { display: flex; gap: 5px; align-items: center; }
+.zoom-btn {
+  padding: 3px 9px;
+  border-radius: 5px;
+  border: 1px solid var(--border);
+  background: var(--bg-elev);
+  cursor: pointer;
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+.zoom-btn:hover { border-color: var(--accent); }
+
+.svg-viewport {
+  width: 100%;
+  overflow: auto;
+  padding: 10px;
+}
+
+#arch-svg {
+  display: block;
+  margin: 0 auto;
+  background: radial-gradient(circle at 1px 1px, #1f2b3f 1px, transparent 0);
+  background-size: 22px 22px;
+  border-radius: 6px;
+}
+
+.repo-node { cursor: pointer; }
+.repo-node:hover rect.node-box { stroke: #38bdf8; stroke-width: 2; }
+.repo-node.has-comment rect.node-box { stroke: #fbbf24; stroke-width: 2.2; }
+
+.legend-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 8px 12px;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.legend-item { display: inline-flex; align-items: center; gap: 6px; }
+
+.inspector-strip {
+  margin-top: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 11px 13px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.inspector-strip h3 { margin: 0 0 3px; font-size: 13.5px; }
+.inspector-strip p { margin: 0; font-size: 12px; color: var(--text-muted); }
+
+/* Tab 2: Virtual-Cell Matrix */
+.kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.kpi-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 10px 12px;
+}
+
+.kpi-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); }
+.kpi-val { font-family: var(--font-mono); font-size: 18px; font-weight: 700; margin-top: 2px; color: var(--text); }
+.kpi-sub { font-size: 11.5px; color: var(--text-muted); margin-top: 2px; }
+
+.adapter-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.adapter-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 11px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.adapter-card.selected-comment { border-color: var(--accent-amber); }
+
+.adapter-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.adapter-name { font-weight: 650; font-size: 13px; }
+.adapter-org { font-size: 11.5px; color: var(--text-muted); }
+.adapter-mod { font-size: 12px; color: #cbd5e1; }
+.adapter-cli {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 4px 7px;
+  color: #7dd3fc;
+  overflow-x: auto;
+}
+
+.tag-row { display: flex; flex-wrap: wrap; gap: 4px; }
+.mini-tag {
+  font-size: 10.5px;
+  font-family: var(--font-mono);
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+}
+.mini-tag.perm { color: #86efac; border-color: rgba(52, 211, 153, 0.4); }
+.mini-tag.nc { color: #fde68a; border-color: rgba(251, 191, 36, 0.4); }
+.mini-tag.api { color: #c4b5fd; border-color: rgba(192, 132, 252, 0.4); }
+
+.table-wrap {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  overflow: auto;
+}
+
+table.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+table.data-table th, table.data-table td {
+  text-align: left;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+table.data-table th {
+  background: var(--bg-elev);
+  color: var(--text-muted);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  position: sticky;
+  top: 0;
+}
+
+table.data-table code { font-family: var(--font-mono); font-size: 11px; color: #93c5fd; }
+
+/* Tab 3: Physics Trade Studies */
+.physics-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+  gap: 14px;
+}
+
+.chart-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 13px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.chart-card h3 {
+  margin: 0;
+  font-size: 13.5px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.chart-sub { margin: 0; font-size: 12px; color: var(--text-muted); }
+
+.metric-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.m-box {
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 8px 10px;
+}
+.m-box .ml { font-size: 11px; color: var(--text-muted); }
+.m-box .mv { font-family: var(--font-mono); font-size: 14px; font-weight: 700; margin-top: 2px; }
+.mv.good { color: #86efac; }
+.mv.warn { color: #fde68a; }
+.mv.bad { color: #fda4af; }
+
+.bar-list { display: flex; flex-direction: column; gap: 7px; }
+.bar-row { display: grid; grid-template-columns: 145px 1fr 78px; align-items: center; gap: 8px; font-size: 11.5px; }
+.bar-track { height: 14px; background: var(--bg); border-radius: 999px; overflow: hidden; border: 1px solid var(--border); }
+.bar-fill { height: 100%; border-radius: 999px; transition: width 0.2s ease; }
+.bar-row.active-bar { color: #e0f2fe; font-weight: 650; }
+.bar-row.active-bar .bar-track { border-color: var(--accent); }
+
+.epistemic-banner {
+  margin-top: 12px;
+  padding: 9px 12px;
+  border-radius: 8px;
+  background: rgba(251, 191, 36, 0.08);
+  border: 1px solid rgba(251, 191, 36, 0.35);
+  font-size: 11.5px;
+  color: #fde68a;
+}
+
+/* Bottom Prompt Footer */
+.prompt-bar {
+  background: var(--bg-elev);
+  border-top: 1px solid var(--border);
+  padding: 11px 16px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: start;
+}
+
+@media (max-width: 720px) {
+  .prompt-bar { grid-template-columns: 1fr; }
+}
+
+.prompt-label {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+#prompt-output {
+  margin: 0;
+  padding: 9px 11px;
+  border-radius: 8px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.5;
+  color: #dbeafe;
+  white-space: pre-wrap;
+  max-height: 125px;
+  overflow-y: auto;
+}
+
+.prompt-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 18px;
+}
+
+.btn-primary {
+  padding: 8px 16px;
+  border-radius: 7px;
+  border: 1px solid var(--accent-strong);
+  background: var(--accent-strong);
+  color: #031525;
+  font-weight: 700;
+  font-size: 12.5px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.btn-primary:hover { background: var(--accent); }
+
+.btn-ghost {
+  padding: 6px 12px;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 12px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.btn-ghost:hover { border-color: var(--accent); }
+
+/* Native Modal Dialog (Modern Web Guidance compliant) */
+dialog {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  padding: 0;
+  width: min(480px, calc(100vw - 32px));
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+}
+
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  background: rgba(5, 9, 16, 0.72);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+.dlg-body {
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.dlg-body h1 {
+  margin: 0;
+  font-size: 15.5px;
+  font-weight: 650;
+}
+
+.dlg-sub {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--accent);
+}
+
+.dlg-info {
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-muted);
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 8px 10px;
+}
+
+.dlg-body textarea {
+  width: 100%;
+  min-height: 92px;
+  padding: 9px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg);
+  resize: vertical;
+  font-size: 13px;
+}
+
+.dlg-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-dot" aria-hidden="true"></span>
+      <div>
+        <h1>Settlement-007 Portfolio &amp; Virtual-Cell Explorer</h1>
+        <div class="brand-meta">branch agy/settlement-007 · tag checkpoint/settlement-007-2026-12-02 · origin/main untouched</div>
+      </div>
+    </div>
+    <div class="badge-row">
+      <span class="pill ok">14/14 Tests Pass</span>
+      <span class="pill ok">14/14 Approved (0C / 0I)</span>
+      <span class="pill info">9 VC Adapters · 36 Fixtures + 1 Bundle</span>
+      <span class="pill warn">Synthetic / In-Silico Only · 0/12 E4</span>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <!-- Left Controls Sidebar -->
+    <aside class="sidebar" aria-label="Explorer Controls">
+      <section class="ctrl-group">
+        <h2>View Presets</h2>
+        <div class="preset-grid" id="preset-grid"></div>
+      </section>
+
+      <section class="ctrl-group">
+        <h2>Virtual-Cell Filters</h2>
+        <div class="chip-wrap" id="domain-chips" role="group" aria-label="Biological and cosmetic domain tracks"></div>
+        <label class="sr-only" for="adapter-select">Adapter filter</label>
+        <select id="adapter-select" class="select-input" aria-label="Filter by virtual-cell adapter"></select>
+        <div class="seg-row" style="margin-top:8px;">
+          <button type="button" class="seg-btn" data-lic="all" aria-pressed="true">All Licenses</button>
+          <button type="button" class="seg-btn" data-lic="permissive" aria-pressed="false">Apache/MIT Only</button>
+        </div>
+      </section>
+
+      <section class="ctrl-group">
+        <h2>Deep-Space &amp; Outage Trade Sliders</h2>
+        <div class="slider-row">
+          <div class="slider-header">
+            <label for="o2-slider">Deep-Space O₂ Closure (r_O2)</label>
+            <span class="slider-val" id="o2-slider-val">53.9%</span>
+          </div>
+          <input type="range" id="o2-slider" min="50.0" max="85.0" step="0.1" value="53.9">
+        </div>
+        <div class="seg-row" role="group" aria-label="O2 closure architecture">
+          <button type="button" class="seg-btn" data-arch="ppa" aria-pressed="true">PPA</button>
+          <button type="button" class="seg-btn" data-arch="mode_a" aria-pressed="false">Mode A</button>
+          <button type="button" class="seg-btn" data-arch="mode_b" aria-pressed="false">Bosch</button>
+        </div>
+        <div class="seg-row" role="group" aria-label="Radiator sink temperature">
+          <button type="button" class="seg-btn" data-sink="50K" aria-pressed="true">50 K</button>
+          <button type="button" class="seg-btn" data-sink="200K" aria-pressed="false">200 K</button>
+          <button type="button" class="seg-btn" data-sink="240K" aria-pressed="false">240 K</button>
+        </div>
+
+        <div class="slider-row" style="margin-top:12px;">
+          <div class="slider-header">
+            <label for="fission-slider">Moon/Mars Base Fission</label>
+            <span class="slider-val" id="fission-slider-val">25 kWe Hybrid</span>
+          </div>
+          <input type="range" id="fission-slider" min="0" max="4" step="1" value="2">
+        </div>
+        <div class="seg-row" role="group" aria-label="Off-world habitat site">
+          <button type="button" class="seg-btn" data-bus-site="moon-subsurface" aria-pressed="true">Moon (708 h)</button>
+          <button type="button" class="seg-btn" data-bus-site="mars-subsurface" aria-pressed="false">Mars (720 h)</button>
+        </div>
+
+        <div class="slider-row" style="margin-top:12px;">
+          <div class="slider-header">
+            <label for="fl-slider">FL 3-Day Storm Pack</label>
+            <span class="slider-val" id="fl-slider-val">140 kWh</span>
+          </div>
+          <input type="range" id="fl-slider" min="0" max="4" step="1" value="3">
+        </div>
+        <div class="seg-row" role="group" aria-label="Florida storm regime">
+          <button type="button" class="seg-btn" data-squall="nominal" aria-pressed="true">Nominal 3-Day</button>
+          <button type="button" class="seg-btn" data-squall="squall" aria-pressed="false">0.25x Squall</button>
+        </div>
+      </section>
+
+      <details class="adv-box">
+        <summary>Architecture Layers &amp; Edge Filters</summary>
+        <div class="adv-body">
+          <div class="check-list" id="layer-checks"></div>
+          <hr style="border:0;border-top:1px solid var(--border);margin:4px 0;">
+          <div class="check-list" id="edge-checks"></div>
+        </div>
+      </details>
+
+      <section class="ctrl-group">
+        <h2>Component Notes <span id="comment-count" style="font-family:var(--font-mono);color:var(--accent-amber);">0</span></h2>
+        <div class="comment-list" id="comment-list">
+          <p class="empty-note">Click any repository node in the map or any adapter card to attach follow-up notes for your prompt.</p>
+        </div>
+      </section>
+    </aside>
+
+    <!-- Right Live Preview -->
+    <main class="main-pane">
+      <div class="tablist" role="tablist" aria-label="Settlement-007 Explorer Views">
+        <button type="button" role="tab" id="tab-map" aria-selected="true" tabindex="0" data-panel="panel-map">14-Repo Architecture Map</button>
+        <button type="button" role="tab" id="tab-vc" aria-selected="false" tabindex="-1" data-panel="panel-vc">Virtual-Cell Matrix (9 Adapters · 36 Fixtures)</button>
+        <button type="button" role="tab" id="tab-physics" aria-selected="false" tabindex="-1" data-panel="panel-physics">O₂ Pyrolysis &amp; Outage Physics</button>
+      </div>
+
+      <div class="panels-host">
+        <!-- Panel 1: 14-Repo Architecture Map -->
+        <section id="panel-map" role="tabpanel" aria-labelledby="tab-map">
+          <div class="panel-inner">
+            <div class="canvas-shell">
+              <div class="canvas-toolbar">
+                <span>Click any repository node to inspect details or add a follow-up comment</span>
+                <div class="zoom-ctrls">
+                  <button type="button" class="zoom-btn" id="zoom-out" aria-label="Zoom out">−</button>
+                  <span id="zoom-label" style="font-family:var(--font-mono);min-width:44px;text-align:center;">100%</span>
+                  <button type="button" class="zoom-btn" id="zoom-in" aria-label="Zoom in">+</button>
+                  <button type="button" class="zoom-btn" id="zoom-reset">Reset</button>
+                </div>
+              </div>
+              <div class="svg-viewport">
+                <svg id="arch-svg" width="975" height="575" viewBox="0 0 975 575" role="img" aria-label="Settlement-007 14-Repository Architecture Diagram"></svg>
+              </div>
+              <div class="legend-bar">
+                <span class="legend-item"><span class="line-swatch" style="color:#38bdf8;"></span>Hub Data / Allocator CSV</span>
+                <span class="legend-item"><span class="line-swatch dashed" style="color:#34d399;"></span>Virtual-Cell Dry-Run Fixtures</span>
+                <span class="legend-item"><span class="line-swatch dashed" style="color:#fbbf24;"></span>Field &amp; Fab Coupling</span>
+                <span class="legend-item"><span class="line-swatch dotted" style="color:#c084fc;"></span>STEM Curriculum Mirror</span>
+              </div>
+            </div>
+            <div class="inspector-strip" id="node-inspector"></div>
+          </div>
+        </section>
+
+        <!-- Panel 2: Virtual-Cell Matrix -->
+        <section id="panel-vc" role="tabpanel" aria-labelledby="tab-vc" hidden="until-found">
+          <div class="panel-inner">
+            <div class="kpi-strip" id="vc-kpis"></div>
+            <div class="adapter-grid" id="adapter-grid"></div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Repository</th>
+                    <th>Adapter</th>
+                    <th>Domain Track</th>
+                    <th>Request ID &amp; Path</th>
+                    <th>Neg Ctrl</th>
+                    <th>SHA-256</th>
+                  </tr>
+                </thead>
+                <tbody id="fixture-tbody"></tbody>
+              </table>
+            </div>
+            <div class="epistemic-banner">
+              <strong>Epistemic Boundary:</strong> All 36 fixtures + 1 pure-ESM bioprinting <code>research-exchange/1</code> bundle (<code>884fec7753c9</code>) are locked to <code>in_silico_or_synthetic_only</code>, <code>confirmatory_claim_allowed: false</code>, <code>clinical_or_cosmetic_intervention_authorized: false</code>. Empirical longevity stays strictly uninflated: <strong>39 unique links</strong> (34 pending E1–E3 + 5 N/A), <strong>7/12 non-thin</strong>, <strong>5/12 thin</strong>, <strong>0/12 E4</strong>, <code>epigenetic_alterations</code> locked at <strong>E1</strong>.
+            </div>
+          </div>
+        </section>
+
+        <!-- Panel 3: Deep-Space O2 & Multi-Site Outage Physics -->
+        <section id="panel-physics" role="tabpanel" aria-labelledby="tab-physics" hidden="until-found">
+          <div class="panel-inner">
+            <div class="physics-grid">
+              <article class="chart-card">
+                <h3>
+                  <span>Deep-Space &gt;50% O₂ Closure (<code>r_O2 = 1 / (2 - α)</code>)</span>
+                  <span class="pill info" id="o2-feas-badge">Feasible</span>
+                </h3>
+                <p class="chart-sub" id="o2-summary-line"></p>
+                <svg id="o2-svg" width="100%" viewBox="0 0 460 195" role="img" aria-label="Deep-space O2 closure stoichiometric curve"></svg>
+                <div class="metric-pair" id="o2-metrics"></div>
+              </article>
+
+              <article class="chart-card">
+                <h3>
+                  <span id="bus-card-title">Moon Subsurface (708 h) Transient Bus Storage</span>
+                  <span class="pill ok" id="bus-save-badge">−54.3% Li-ion</span>
+                </h3>
+                <p class="chart-sub" id="bus-summary-line"></p>
+                <div class="bar-list" id="bus-bars"></div>
+                <div class="metric-pair" id="bus-metrics"></div>
+              </article>
+
+              <article class="chart-card" style="grid-column: 1 / -1;">
+                <h3>
+                  <span>Rural Florida 3-Day Consecutive Storm Recovery &amp; Water Pre-Fill</span>
+                  <span class="pill ok" id="fl-pass-badge">6/6 Cases Pass</span>
+                </h3>
+                <p class="chart-sub" id="fl-summary-line"></p>
+                <div class="metric-pair" style="grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));" id="fl-metrics"></div>
+              </article>
+            </div>
+            <div class="epistemic-banner">
+              <strong>Synthetic / Illustrative Physics Only:</strong> <code>physical_flight_ready=false</code>, <code>habitability_assessed=false</code>, <code>agronomic_ready=false</code>, <code>nutrient_dosing_recommendation_allowed=false</code>, <code>BG-001..015 UNRESOLVED</code>, <code>R0</code> / <code>checked_poses=0</code>, <code>r3_printed=false</code>.
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- Bottom Prompt Output -->
+  <footer class="prompt-bar" aria-label="Generated Prompt">
+    <div>
+      <div class="prompt-label">
+        <span>Generated Follow-Up Prompt (live — mentions non-default choices &amp; component notes)</span>
+        <span id="copy-status" role="status" aria-live="polite" style="color:var(--accent-green);"></span>
+      </div>
+      <pre id="prompt-output"></pre>
+    </div>
+    <div class="prompt-actions">
+      <button type="button" class="btn-primary" id="copy-btn">Copy Prompt</button>
+      <button type="button" class="btn-ghost" id="reset-all-btn">Reset Defaults</button>
+    </div>
+  </footer>
+</div>
+
+<!-- Native Modal Dialog for Component Commenting (Modern Web Guidance compliant) -->
+<dialog id="comment-dialog" closedby="any" aria-labelledby="dlg-title">
+  <form method="dialog" class="dlg-body" id="comment-form">
+    <h1 id="dlg-title">Add Note</h1>
+    <p class="dlg-sub" id="dlg-sub"></p>
+    <p class="dlg-info" id="dlg-info"></p>
+    <label for="dlg-text" class="sr-only">Feedback or follow-up instruction</label>
+    <textarea id="dlg-text" autofocus placeholder="Write a follow-up task, question, or change request for this component..."></textarea>
+    <div class="dlg-actions">
+      <button type="submit" value="cancel" class="btn-ghost">Cancel</button>
+      <button type="submit" value="save" class="btn-primary">Save Note</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+const DATA = {"wave":"settlement-007","tag":"checkpoint/settlement-007-2026-12-02","repos":[{"id":"habitat-resource-sandbox","label":"habitat-resource-sandbox","subtitle":"Hub v5 · O2 PPA/Bosch · Godot v2","layer":"hub","x":360,"y":42,"w":240,"h":58,"head":"450cfca71d","tests":"309/309 + Godot WASM","highlight":"r_O2=1/(2-a) partial 19.2% PPA beats tank-only; 708h/720h bus; 35 VC hooks vs 39 longevity links","keyPath":"settlement_007_allocator.py"},{"id":"open-construction-equipment","label":"open-construction-equipment","subtitle":"13-Wk Energy/+8% · Honest 2-Tier BOM","layer":"hub","x":60,"y":42,"w":235,"h":58,"head":"86f97d3174","tests":"575 Py + 45 C++17 (0 .scad)","highlight":"80.65 h/wk fab invariant (0 displacement); 149.1g R2 drone spools vs null R0 CAP-INC mass","keyPath":"src/open_construction_equipment/workshop_campaign_bom_v1.py"},{"id":"rural-florida-agriculture","label":"rural-florida-agriculture","subtitle":"3-Day Storm 140 kWh · 30d Salt A/B","layer":"hub","x":665,"y":42,"w":235,"h":58,"head":"5ed298a91b","tests":"210/210 unittest","highlight":"Day-2 C_min=135.42 kWh (135 fails 0.38 kWh; 140 passes 6/6); 54/94 L water pre-fill; 54 trajectories","keyPath":"src/floridafarm/multiday_storm_and_inventory.py"},{"id":"humanoid-robotics","label":"humanoid-robotics","subtitle":"CAP-INC Stage-0 GD&T · R0 Spec","layer":"robotics","x":40,"y":164,"w":210,"h":58,"head":"18a06dad40","tests":"323/323 unittest","highlight":"10 parts, 30 GD&T features, 46.8 L R0 reach box, 20 metrology tests (checked_poses=0, mass=null)","keyPath":"src/humanoid_robotics/stage0_stage1_envelope_spec.py"},{"id":"follow-me-drone-agent","label":"follow-me-drone-agent","subtitle":"48-Batch SPC · 15-Row Lip Trade","layer":"robotics","x":275,"y":164,"w":210,"h":58,"head":"394f43eb2e","tests":"581 pytest + 37 node","highlight":"720 SPC evals, 180/180 adversarial fail-closed rejections; 1.20–1.40 mm lip trade (r3_printed=false)","keyPath":"src/follow_me/r3_spc_batch_harness.py"},{"id":"aerial-workload-study","label":"aerial-workload-study","subtitle":"3-Day Queue · 16-Orbit 54/36m LEO","layer":"robotics","x":510,"y":164,"w":210,"h":58,"head":"501a00815e","tests":"139/139 unittest","highlight":"Unmodified audit_document() 3-day replay; 16-orbit LEO catches 4 legacy aliasing collisions (0 collisions)","keyPath":"settlement_007_dispatch_audit.py"},{"id":"artificial-womb-models","label":"artificial-womb-models","subtitle":"28 Transient Bus · 27-Cell Hysteresis","layer":"robotics","x":745,"y":164,"w":210,"h":58,"head":"db9691013a","tests":"993 clean-checkout (-W err)","highlight":"26 uncertainty + 2 missing_channels dropouts; 27/27 permanent latch & 69.830x multi-outage amplification","keyPath":"src/wombmodels/settlement_007.py"},{"id":"regen-workbench","label":"regen-workbench (Flagship Desk)","subtitle":"9 Opt-In VC Adapters · 36-Fixture Matrix","layer":"bio","x":340,"y":286,"w":280,"h":62,"head":"18ae42adb5","tests":"1,155 unittest + secrets-guard","highlight":"Pure-stdlib regen vc & omtx CLIs, GET /api/virtual-cell-adapters, MCP resource, 36/36 fixtures + 1/1 bundle valid","keyPath":"tools/regen_virtual_cells.py"},{"id":"geroscience-compound-atlas","label":"geroscience-compound-atlas","subtitle":"Frozen-Val Recalibration · 4 Fixtures","layer":"bio","x":20,"y":388,"w":175,"h":58,"head":"6cd6bfda46","tests":"204 pytest + claims_scan","highlight":"Platt/Temp/PAV + Tanimoto abstention: external AUROC 0.5508/0.4736, Murphy res ~0.0046, BSS < 0 everywhere","keyPath":"src/bench/recalibration_diagnostic.py"},{"id":"base-editing-evidence","label":"base-editing-evidence","subtitle":"4 CRISPR Fixtures · 10 Targets","layer":"bio","x":210,"y":388,"w":170,"h":58,"head":"cc81ab0d37","tests":"147/147 unittest","highlight":"4 CRISPR KO/a/monogenic/off-target fixtures anchored to 10 targets & 27/54 denominators (0 guide oligos)","keyPath":"src/baseevidence/perturbation_request_pack.py"},{"id":"bioprinting-workbench","label":"bioprinting-workbench","subtitle":"Pure-ESM research-exchange/1 · 4 Fixt","layer":"bio","x":395,"y":388,"w":175,"h":58,"head":"32cd136916","tests":"447 pass + verify-release","highlight":"Browser-safe ESM LUNA/CellGemma/State/Stack bundle matching Python canonical SHA-256 884fec7753c9","keyPath":"src/virtual-cell-exchange-bundle.js"},{"id":"anagen","label":"anagen (Hair Mini-Organ)","subtitle":"Pre-2027 Validator · 8 Hair Fixtures","layer":"bio","x":585,"y":388,"w":175,"h":58,"head":"91220e5d4d","tests":"206/206 + tsc","highlight":"Tracks 2026-12-27 (25d) & 2027-01-01 (30d) refresh deadlines; 8 fixtures (18 genes, Zhao 2025 n=1); 0 atlas coupling","keyPath":"scripts/review-refresh-checklist.mjs"},{"id":"iris-color-without-contacts","label":"iris-color-without-contacts","subtitle":"6 GSE199013 Fixtures · G0–G7 Not Met","layer":"bio","x":775,"y":388,"w":180,"h":58,"head":"8186c5d1a4","tests":"262/262 unittest","highlight":"6 GSE199013 melanocyte/IPE dry-run fixtures (longevity_links=[], $0 spend, human_intervention_authorized=false)","keyPath":"analysis/virtual_cell_request_fixtures.py"},{"id":"uniStemCourseSimulators","label":"uniStemCourseSimulators (STEM Catalog 33 / 751)","subtitle":"geroscience 0.12.0 L26 · ACH 0.15.0 L22","layer":"stem","x":280,"y":496,"w":400,"h":58,"head":"4f59e97bc2","tests":"33/751 0 err + 185 py + 151 Vitest","highlight":"Geroscience L26 (virtual-cell adapters + OOD recalibration) & ACH L22 (>50% O2 PPA/Bosch + multi-day storage)","keyPath":"content/courses/geroscience/modules/18-virtual-cell-adapters-spatial-and-ood-recalibration.md"}],"connections":[{"from":"habitat-resource-sandbox","to":"open-construction-equipment","type":"hub-flow","label":"alloc + thermal CSV"},{"from":"habitat-resource-sandbox","to":"humanoid-robotics","type":"hub-flow","label":"CAP-INC CSV"},{"from":"habitat-resource-sandbox","to":"artificial-womb-models","type":"hub-flow","label":"28 transient scenarios"},{"from":"habitat-resource-sandbox","to":"regen-workbench","type":"hub-flow","label":"alloc + VC readiness"},{"from":"rural-florida-agriculture","to":"open-construction-equipment","type":"field-fab","label":"3-day storm + 14:10"},{"from":"follow-me-drone-agent","to":"open-construction-equipment","type":"field-fab","label":"R2 spools + lip trade"},{"from":"follow-me-drone-agent","to":"aerial-workload-study","type":"field-fab","label":"recovery + LEO"},{"from":"rural-florida-agriculture","to":"aerial-workload-study","type":"field-fab","label":"Day-2 squall"},{"from":"geroscience-compound-atlas","to":"regen-workbench","type":"vc-fixture","label":"4 intake fixtures"},{"from":"base-editing-evidence","to":"regen-workbench","type":"vc-fixture","label":"4 CRISPR fixtures"},{"from":"bioprinting-workbench","to":"regen-workbench","type":"vc-fixture","label":"ESM bundle + 4"},{"from":"anagen","to":"regen-workbench","type":"vc-fixture","label":"8 hair fixtures"},{"from":"iris-color-without-contacts","to":"regen-workbench","type":"vc-fixture","label":"6 iris fixtures"},{"from":"habitat-resource-sandbox","to":"uniStemCourseSimulators","type":"curriculum","label":"ACH 0.15.0 L22"},{"from":"regen-workbench","to":"uniStemCourseSimulators","type":"curriculum","label":"Gero 0.12.0 L26"},{"from":"geroscience-compound-atlas","to":"uniStemCourseSimulators","type":"curriculum","label":"OOD BSS limits"},{"from":"rural-florida-agriculture","to":"uniStemCourseSimulators","type":"curriculum","label":"135.42 kWh storm"}],"adapters":[{"id":"cellgemma","name":"Google CellGemma","org":"Google DeepMind","license":"Apache-2.0","licenseTier":"permissive","modality":"Single-cell perturbation & cell-state","cli":"regen cellgemma validate","schema":"cellgemma-perturbation-request/1","fixtureCount":8,"hubHookCount":7,"repos":["anagen","base-editing-evidence","bioprinting-workbench","geroscience-compound-atlas","iris-color-without-contacts","regen-workbench"],"domains":["bioprinting","hair","iris","mouth_teeth_gums_ligaments","regenerative_anti_aging"],"envVars":["CELLGEMMA_ENDPOINT_URL","NVIDIA_API_KEY","OMTX_API_KEY"],"loopbackAllowed":true},{"id":"arc-state-st","name":"Arc Institute State (ST)","org":"Arc Institute","license":"Arc Non-Commercial (review required)","licenseTier":"non-commercial","modality":"State Transition perturbation prediction","cli":"regen vc validate --adapter arc-state-st","schema":"arc-state-st-request/1","fixtureCount":5,"hubHookCount":5,"repos":["anagen","base-editing-evidence","bioprinting-workbench","iris-color-without-contacts","regen-workbench"],"domains":["bioprinting","hair","iris","mouth_teeth_gums_ligaments","regenerative_anti_aging"],"envVars":["ARC_STATE_ENDPOINT_URL","NVIDIA_API_KEY"],"loopbackAllowed":true},{"id":"arc-state-se","name":"Arc Institute State (SE)","org":"Arc Institute","license":"Arc Non-Commercial (review required)","licenseTier":"non-commercial","modality":"State Embedding donor/batch integration","cli":"regen vc validate --adapter arc-state-se","schema":"arc-state-se-request/1","fixtureCount":3,"hubHookCount":3,"repos":["anagen","iris-color-without-contacts","regen-workbench"],"domains":["hair","iris","mouth_teeth_gums_ligaments"],"envVars":["ARC_STATE_ENDPOINT_URL","NVIDIA_API_KEY"],"loopbackAllowed":true},{"id":"arc-stack","name":"Arc Institute Stack","org":"Arc Institute","license":"Arc Non-Commercial (review required)","licenseTier":"non-commercial","modality":"In-context multi-cell perturbation reasoning","cli":"regen vc validate --adapter arc-stack","schema":"arc-stack-request/1","fixtureCount":4,"hubHookCount":4,"repos":["anagen","base-editing-evidence","bioprinting-workbench","regen-workbench"],"domains":["bioprinting","hair","mouth_teeth_gums_ligaments","regenerative_anti_aging"],"envVars":["ARC_STACK_ENDPOINT_URL"],"loopbackAllowed":true},{"id":"tahoe-x1","name":"Tahoe-x1","org":"Tahoe Therapeutics","license":"Apache-2.0","licenseTier":"permissive","modality":"Drug-response single-cell foundation model","cli":"regen vc validate --adapter tahoe-x1","schema":"tahoe-x1-request/1","fixtureCount":4,"hubHookCount":4,"repos":["anagen","geroscience-compound-atlas","iris-color-without-contacts","regen-workbench"],"domains":["hair","iris","regenerative_anti_aging"],"envVars":["TAHOE_X1_ENDPOINT_URL","NVIDIA_API_KEY"],"loopbackAllowed":true},{"id":"luna","name":"LUNA (EPFL MLBio)","org":"EPFL MLBio","license":"MIT code / check weight card (CC BY-ND 4.0)","licenseTier":"review","modality":"3D spatial reconstruction from dissociated scRNA-seq","cli":"regen vc validate --adapter luna","schema":"luna-spatial-request/1","fixtureCount":4,"hubHookCount":4,"repos":["anagen","bioprinting-workbench","iris-color-without-contacts","regen-workbench"],"domains":["bioprinting","hair","iris","mouth_teeth_gums_ligaments"],"envVars":["LUNA_ENDPOINT_URL"],"loopbackAllowed":true},{"id":"c2s-scale","name":"C2S-Scale","org":"van Dijk Lab / Google","license":"Apache-2.0 code / CC-BY-4.0 + Gemma Terms","licenseTier":"review","modality":"Cell-to-sentence natural-language cell modeling","cli":"regen vc validate --adapter c2s-scale","schema":"c2s-scale-request/1","fixtureCount":3,"hubHookCount":3,"repos":["anagen","geroscience-compound-atlas","regen-workbench"],"domains":["hair","regenerative_anti_aging"],"envVars":["C2S_SCALE_ENDPOINT_URL"],"loopbackAllowed":true},{"id":"omtx","name":"OMTX Hosted Bio API","org":"OMTX (omtx.ai)","license":"Commercial / API Terms (HTTPS-only)","licenseTier":"hosted-api","modality":"Hosted structure/binding/bio screens (OMTX_API_KEY)","cli":"regen omtx validate","schema":"omtx-screen-request/1","fixtureCount":4,"hubHookCount":4,"repos":["anagen","geroscience-compound-atlas","iris-color-without-contacts","regen-workbench"],"domains":["hair","iris","regenerative_anti_aging"],"envVars":["OMTX_ENDPOINT_URL","OMTX_API_KEY"],"loopbackAllowed":false},{"id":"bionemo-nim","name":"NVIDIA BioNeMo NIM","org":"NVIDIA","license":"Apache-2.0 / MIT + NVIDIA NIM Terms (HTTPS-only)","licenseTier":"hosted-api","modality":"OpenFold3 / Boltz-2 hosted structure NIM (NVIDIA_API_KEY)","cli":"regen vc validate --adapter bionemo-nim","schema":"bionemo-nim-request/1","fixtureCount":1,"hubHookCount":1,"repos":["regen-workbench"],"domains":["regenerative_anti_aging"],"envVars":["BIONEMO_NIM_ENDPOINT_URL","NVIDIA_API_KEY"],"loopbackAllowed":false}],"fixtures":[{"repo":"anagen","adapter":"arc-stack","domain":"hair","requestId":"anagen-arc-stack-dp-incontext-v1","path":"examples/settlement-007/virtual-cell-fixtures/arc-stack-dp-incontext.json","sha12":"b6b5f88753d9","negControls":4,"schema":"arc-stack-request/1"},{"repo":"anagen","adapter":"arc-state-se","domain":"hair","requestId":"anagen-arc-state-se-scalp-donor-batch-v1","path":"examples/settlement-007/virtual-cell-fixtures/arc-state-se-scalp-donor-batch.json","sha12":"e35fba367eaa","negControls":4,"schema":"arc-state-se-request/1"},{"repo":"anagen","adapter":"arc-state-st","domain":"hair","requestId":"anagen-arc-state-st-follicle-niche-v1","path":"examples/settlement-007/virtual-cell-fixtures/arc-state-st-follicle-niche.json","sha12":"63d75e695b32","negControls":4,"schema":"arc-state-st-request/1"},{"repo":"anagen","adapter":"c2s-scale","domain":"hair","requestId":"anagen-c2s-scale-dp-bulge-sentence-v1","path":"examples/settlement-007/virtual-cell-fixtures/c2s-scale-dp-bulge-sentence.json","sha12":"767a75e5fc40","negControls":4,"schema":"c2s-scale-request/1"},{"repo":"anagen","adapter":"cellgemma","domain":"hair","requestId":"anagen-cellgemma-hair-dp-screen-v1","path":"examples/settlement-007/virtual-cell-fixtures/cellgemma-hair-dp-screen.json","sha12":"4732f444324d","negControls":4,"schema":"cellgemma-perturbation-request/1"},{"repo":"anagen","adapter":"luna","domain":"hair","requestId":"anagen-luna-hair-follicle-niche-3d-v1","path":"examples/settlement-007/virtual-cell-fixtures/luna-hair-follicle-niche-3d.json","sha12":"f8ac5c132493","negControls":4,"schema":"luna-spatial-request/1"},{"repo":"anagen","adapter":"omtx","domain":"hair","requestId":"anagen-omtx-ar-mpc1-screen-v1","path":"examples/settlement-007/virtual-cell-fixtures/omtx-ar-mpc1-screen.json","sha12":"f62a3df74f51","negControls":4,"schema":"omtx-screen-request/1"},{"repo":"anagen","adapter":"tahoe-x1","domain":"hair","requestId":"anagen-tahoe-x1-follicle-compounds-v1","path":"examples/settlement-007/virtual-cell-fixtures/tahoe-x1-follicle-compounds.json","sha12":"e07a11e69558","negControls":4,"schema":"tahoe-x1-request/1"},{"repo":"base-editing-evidence","adapter":"arc-stack","domain":"regenerative_anti_aging","requestId":"base-editing-arc-stack-offtarget-context-v1","path":"examples/settlement-007/perturbation-pack/arc-stack-offtarget-context.json","sha12":"81b4bf8fc285","negControls":4,"schema":"arc-stack-request/1"},{"repo":"base-editing-evidence","adapter":"arc-state-st","domain":"regenerative_anti_aging","requestId":"base-editing-arc-state-st-monogenic-v1","path":"examples/settlement-007/perturbation-pack/arc-state-st-monogenic.json","sha12":"ac83742d1340","negControls":4,"schema":"arc-state-st-request/1"},{"repo":"base-editing-evidence","adapter":"cellgemma","domain":"regenerative_anti_aging","requestId":"base-editing-cellgemma-crispr-a-hbg-v1","path":"examples/settlement-007/perturbation-pack/cellgemma-crispr-a-hbg.json","sha12":"9f633eb94c5d","negControls":4,"schema":"cellgemma-perturbation-request/1"},{"repo":"base-editing-evidence","adapter":"cellgemma","domain":"regenerative_anti_aging","requestId":"base-editing-cellgemma-crispr-ko-pcsk9-v1","path":"examples/settlement-007/perturbation-pack/cellgemma-crispr-ko-pcsk9.json","sha12":"466377e9fc90","negControls":4,"schema":"cellgemma-perturbation-request/1"},{"repo":"bioprinting-workbench","adapter":"arc-stack","domain":"bioprinting","requestId":"arc-stack-construct-context-v1","path":"examples/settlement-007/virtual-cell-exchange/arc-stack-construct-context.json","sha12":"a61a6530e4cb","negControls":4,"schema":"arc-stack-request/1"},{"repo":"bioprinting-workbench","adapter":"arc-state-st","domain":"bioprinting","requestId":"arc-state-st-construct-niche-v1","path":"examples/settlement-007/virtual-cell-exchange/arc-state-st-construct-niche.json","sha12":"63e6cbea8b1f","negControls":4,"schema":"arc-state-st-request/1"},{"repo":"bioprinting-workbench","adapter":"cellgemma","domain":"bioprinting","requestId":"cellgemma-scaffold-stress-screen-v1","path":"examples/settlement-007/virtual-cell-exchange/cellgemma-scaffold-stress-screen.json","sha12":"eda43a7a36c0","negControls":4,"schema":"cellgemma-perturbation-request/1"},{"repo":"bioprinting-workbench","adapter":"luna","domain":"bioprinting","requestId":"luna-vascularized-construct-3d-v1","path":"examples/settlement-007/virtual-cell-exchange/luna-vascularized-construct-3d.json","sha12":"bc9528ea1388","negControls":3,"schema":"luna-spatial-request/1"},{"repo":"geroscience-compound-atlas","adapter":"c2s-scale","domain":"regenerative_anti_aging","requestId":"geroscience-c2s-scale-intake-v1","path":"examples/settlement-007/virtual-cell-fixtures/c2s-scale-geroscience-intake.json","sha12":"ac8cfc1ef68f","negControls":4,"schema":"c2s-scale-request/1"},{"repo":"geroscience-compound-atlas","adapter":"cellgemma","domain":"regenerative_anti_aging","requestId":"geroscience-cellgemma-intake-v1","path":"examples/settlement-007/virtual-cell-fixtures/cellgemma-geroscience-intake.json","sha12":"ebeedf9a66e6","negControls":4,"schema":"cellgemma-perturbation-request/1"},{"repo":"geroscience-compound-atlas","adapter":"omtx","domain":"regenerative_anti_aging","requestId":"geroscience-omtx-mtor-lula-intake-v1","path":"examples/settlement-007/virtual-cell-fixtures/omtx-mtor-lula-intake.json","sha12":"34271a238234","negControls":4,"schema":"omtx-screen-request/1"},{"repo":"geroscience-compound-atlas","adapter":"tahoe-x1","domain":"regenerative_anti_aging","requestId":"geroscience-tahoe-x1-intake-v1","path":"examples/settlement-007/virtual-cell-fixtures/tahoe-x1-geroscience-intake.json","sha12":"2f8e74cc1009","negControls":4,"schema":"tahoe-x1-request/1"},{"repo":"iris-color-without-contacts","adapter":"arc-state-se","domain":"iris","requestId":"arc-state-se-gse199013-donors-v1","path":"examples/settlement-007/virtual-cell-fixtures/arc-state-se-gse199013-donors.json","sha12":"f4050edf7c5c","negControls":4,"schema":"arc-state-se-request/1"},{"repo":"iris-color-without-contacts","adapter":"arc-state-st","domain":"iris","requestId":"arc-state-st-iris-selectivity-v1","path":"examples/settlement-007/virtual-cell-fixtures/arc-state-st-iris-selectivity.json","sha12":"271c1fa1a4e9","negControls":5,"schema":"arc-state-st-request/1"},{"repo":"iris-color-without-contacts","adapter":"cellgemma","domain":"iris","requestId":"cellgemma-iris-stromal-melanocyte-v1","path":"examples/settlement-007/virtual-cell-fixtures/cellgemma-iris-melanocyte.json","sha12":"803c96f1a08e","negControls":5,"schema":"cellgemma-perturbation-request/1"},{"repo":"iris-color-without-contacts","adapter":"luna","domain":"iris","requestId":"luna-iris-stroma-ipe-3d-v1","path":"examples/settlement-007/virtual-cell-fixtures/luna-iris-stroma-ipe-3d.json","sha12":"4732072bf75f","negControls":4,"schema":"luna-spatial-request/1"},{"repo":"iris-color-without-contacts","adapter":"omtx","domain":"iris","requestId":"omtx-tyr-tpcn2-iris-screen-v1","path":"examples/settlement-007/virtual-cell-fixtures/omtx-tyr-tpcn2-screen.json","sha12":"e345251761e5","negControls":5,"schema":"omtx-screen-request/1"},{"repo":"iris-color-without-contacts","adapter":"tahoe-x1","domain":"iris","requestId":"tahoe-x1-iris-compounds-v1","path":"examples/settlement-007/virtual-cell-fixtures/tahoe-x1-iris-compounds.json","sha12":"f3b1bda3061d","negControls":5,"schema":"tahoe-x1-request/1"},{"repo":"regen-workbench","adapter":"arc-stack","domain":"mouth_teeth_gums_ligaments","requestId":"arc-stack-ameloblast-niche-v1","path":"examples/virtual_cells/arc-stack-ameloblast-niche.json","sha12":"f99bf2a88797","negControls":3,"schema":"arc-stack-request/1"},{"repo":"regen-workbench","adapter":"arc-state-se","domain":"mouth_teeth_gums_ligaments","requestId":"arc-state-se-gingival-batch-v1","path":"examples/virtual_cells/arc-state-se-gingival-batch.json","sha12":"d7cd00881f68","negControls":3,"schema":"arc-state-se-request/1"},{"repo":"regen-workbench","adapter":"arc-state-st","domain":"mouth_teeth_gums_ligaments","requestId":"arc-state-st-dental-pdl-v1","path":"examples/virtual_cells/arc-state-st-dental-pdl.json","sha12":"3a55964bc507","negControls":4,"schema":"arc-state-st-request/1"},{"repo":"regen-workbench","adapter":"bionemo-nim","domain":"regenerative_anti_aging","requestId":"bionemo-nim-preflight-v1","path":"examples/virtual_cells/bionemo-nim-preflight.json","sha12":"1dfd7209c8d7","negControls":4,"schema":"bionemo-nim-request/1"},{"repo":"regen-workbench","adapter":"c2s-scale","domain":"regenerative_anti_aging","requestId":"c2s-scale-senescence-sentence-v1","path":"examples/virtual_cells/c2s-scale-senescence-sentence.json","sha12":"68ee0f6cd0dd","negControls":4,"schema":"c2s-scale-request/1"},{"repo":"regen-workbench","adapter":"cellgemma","domain":"mouth_teeth_gums_ligaments","requestId":"cellgemma-dental-ipspdl-screen-v1","path":"examples/virtual_cells/cellgemma-dental-ipspdl-screen.json","sha12":"42a31707972b","negControls":4,"schema":"cellgemma-perturbation-request/1"},{"repo":"regen-workbench","adapter":"cellgemma","domain":"regenerative_anti_aging","requestId":"cellgemma-mptr-fibroblast-safety-v1","path":"examples/virtual_cells/cellgemma-mptr-fibroblast-safety.json","sha12":"e690f9c4073c","negControls":4,"schema":"cellgemma-perturbation-request/1"},{"repo":"regen-workbench","adapter":"luna","domain":"mouth_teeth_gums_ligaments","requestId":"luna-periodontal-niche-3d-v1","path":"examples/virtual_cells/luna-periodontal-niche-3d.json","sha12":"046bef3283d7","negControls":3,"schema":"luna-spatial-request/1"},{"repo":"regen-workbench","adapter":"omtx","domain":"regenerative_anti_aging","requestId":"omtx-mtor-lula-screen-v1","path":"examples/virtual_cells/omtx-mtor-lula-screen.json","sha12":"402015e5162a","negControls":4,"schema":"omtx-screen-request/1"},{"repo":"regen-workbench","adapter":"tahoe-x1","domain":"regenerative_anti_aging","requestId":"tahoe-x1-geroscience-panel-v1","path":"examples/virtual_cells/tahoe-x1-geroscience-panel.json","sha12":"10e89b3445c4","negControls":4,"schema":"tahoe-x1-request/1"}],"exchangeBundle":{"repo":"bioprinting-workbench","path":"examples/settlement-007/virtual-cell-exchange/bundle.json","canonicalSha12":"884fec7753c9","artifactsVerified":4},"busSites":{"moon-subsurface":{"cycleHours":708,"s6StaticKg":104915.722958,"coupledKwe":42.677582,"cases":{"fission_43kwe_n_plus_1":{"fission":43.0,"pv":0.0,"massKg":7112.931062,"usableKwh":1024.262073,"vsS6Pct":93.220338,"unservedKwh":0.0},"fission_43kwe_scram_24h_24h_batt":{"fission":43.0,"pv":0.0,"massKg":7112.931062,"usableKwh":1024.262073,"vsS6Pct":93.220338,"unservedKwh":0.0},"fission_43kwe_scram_48h_48h_batt":{"fission":43.0,"pv":0.0,"massKg":14225.861431,"usableKwh":2048.524046,"vsS6Pct":86.440677,"unservedKwh":0.0},"fission_43kwe_scram_48h_24h_batt":{"fission":43.0,"pv":0.0,"massKg":7112.931062,"usableKwh":1024.262073,"vsS6Pct":93.220338,"unservedKwh":1024.261874},"fission_43kwe_scram_48h_24h_batt_shed":{"fission":43.0,"pv":0.0,"massKg":7112.931062,"usableKwh":1024.262073,"vsS6Pct":93.220338,"unservedKwh":554.118846},"hybrid_20kwe_fission_pv_batt":{"fission":20.0,"pv":71.242791,"massKg":61445.800691,"usableKwh":8848.195299,"vsS6Pct":41.433182,"unservedKwh":0.0},"hybrid_25kwe_fission_pv_batt":{"fission":25.0,"pv":55.535034,"massKg":47898.104096,"usableKwh":6897.32699,"vsS6Pct":54.346114,"unservedKwh":0.0},"hybrid_30kwe_fission_pv_batt":{"fission":30.0,"pv":39.827276,"massKg":34350.407501,"usableKwh":4946.45868,"vsS6Pct":67.259047,"unservedKwh":0.0},"hybrid_25kwe_undersized_batt":{"fission":25.0,"pv":55.535034,"massKg":23949.052048,"usableKwh":3448.663495,"vsS6Pct":77.173057,"unservedKwh":3128.932046},"pure_pv_li_ion_led_2p4_baseline":{"fission":0.0,"pv":134.073819,"massKg":115636.58707,"usableKwh":16651.668538,"vsS6Pct":-10.218549,"unservedKwh":0.0},"pure_pv_li_ion_led_4p0_upgrade":{"fission":0.0,"pv":123.69162,"massKg":106682.101529,"usableKwh":15362.22262,"vsS6Pct":-1.683617,"unservedKwh":0.0},"pure_pv_li_ion_led_4p0_dark_shed":{"fission":0.0,"pv":115.904971,"massKg":95175.138933,"usableKwh":13705.220006,"vsS6Pct":9.284199,"unservedKwh":0.0},"pure_pv_undersized_half_batt":{"fission":0.0,"pv":134.073819,"massKg":57818.293535,"usableKwh":8325.834269,"vsS6Pct":44.890726,"unservedKwh":7553.932037}}},"mars-subsurface":{"cycleHours":720,"s6StaticKg":56893.07352,"coupledKwe":42.669805,"cases":{"fission_43kwe_n_plus_1":{"fission":43.0,"pv":0.0,"massKg":7111.634882,"usableKwh":1024.075423,"vsS6Pct":87.499999,"unservedKwh":0.0},"fission_43kwe_scram_24h_24h_batt":{"fission":43.0,"pv":0.0,"massKg":7111.634882,"usableKwh":1024.075423,"vsS6Pct":87.499999,"unservedKwh":0.0},"fission_43kwe_scram_48h_48h_batt":{"fission":43.0,"pv":0.0,"massKg":14223.269069,"usableKwh":2048.150746,"vsS6Pct":74.999999,"unservedKwh":0.0},"fission_43kwe_scram_48h_24h_batt":{"fission":43.0,"pv":0.0,"massKg":7111.634882,"usableKwh":1024.075423,"vsS6Pct":87.499999,"unservedKwh":1024.075224},"fission_43kwe_scram_48h_24h_batt_shed":{"fission":43.0,"pv":0.0,"massKg":7111.634882,"usableKwh":1024.075423,"vsS6Pct":87.499999,"unservedKwh":554.157968},"hybrid_20kwe_fission_pv_batt":{"fission":20.0,"pv":100.583611,"massKg":34405.526921,"usableKwh":4954.395877,"vsS6Pct":39.525983,"unservedKwh":0.0},"hybrid_25kwe_fission_pv_batt":{"fission":25.0,"pv":78.399122,"massKg":26817.12316,"usableKwh":3861.665735,"vsS6Pct":52.863993,"unservedKwh":0.0},"hybrid_30kwe_fission_pv_batt":{"fission":30.0,"pv":56.214632,"massKg":19228.7194,"usableKwh":2768.935594,"vsS6Pct":66.202003,"unservedKwh":0.0},"hybrid_25kwe_undersized_batt":{"fission":25.0,"pv":78.399122,"massKg":13408.56158,"usableKwh":1930.832868,"vsS6Pct":76.431996,"unservedKwh":1930.832867},"pure_pv_li_ion_led_2p4_baseline":{"fission":0.0,"pv":189.32157,"massKg":64759.141961,"usableKwh":9325.316442,"vsS6Pct":-13.826056,"unservedKwh":0.0},"pure_pv_li_ion_led_4p0_upgrade":{"fission":0.0,"pv":174.658509,"massKg":59743.510612,"usableKwh":8603.065528,"vsS6Pct":-5.010165,"unservedKwh":0.0},"pure_pv_li_ion_led_4p0_dark_shed":{"fission":0.0,"pv":168.793285,"massKg":53459.378072,"usableKwh":7698.150442,"vsS6Pct":6.035349,"unservedKwh":0.0},"pure_pv_undersized_half_batt":{"fission":0.0,"pv":189.32157,"massKg":32379.570981,"usableKwh":4662.658221,"vsS6Pct":43.086972,"unservedKwh":4662.65822}}}},"flPacks":{"135":{"passCases":5,"totalCases":6,"day2Shed":0.379489,"total3dShed":0.379489,"waterShortfall40L":14.294483,"marginAboveFloor":0.0},"136":{"passCases":6,"totalCases":6,"day2Shed":0.0,"total3dShed":0.0,"waterShortfall40L":14.0,"marginAboveFloor":0.578345},"140":{"passCases":6,"totalCases":6,"day2Shed":0.0,"total3dShed":0.0,"waterShortfall40L":14.0,"marginAboveFloor":0.649363},"150":{"passCases":6,"totalCases":6,"day2Shed":0.0,"total3dShed":0.0,"waterShortfall40L":14.0,"marginAboveFloor":0.649363},"90":{"passCases":0,"totalCases":6,"day2Shed":40.879489,"total3dShed":121.046672,"waterShortfall40L":101.93213,"marginAboveFloor":0.0}},"o2Inputs":{"o2DayKg":20.16,"co2DayKg":23.04,"co2MaxO2Kg":16.752118,"co2CeilingPct":83.095825,"waterDays":258.116556,"s6TankOnlyExtraKg":252.268603,"fluxes":{"200K":263.779496,"240K":180.986585,"50K":340.595349}}};
+
+const DEFAULTS = {
+  preset: 'full',
+  activeTab: 'panel-map',
+  domain: 'all',
+  adapter: 'all',
+  licenseFilter: 'all',
+  o2Pct: 53.9,
+  o2Arch: 'ppa',
+  o2Sink: '50K',
+  fissionIdx: 2, // 0=0kWe, 1=20kWe, 2=25kWe, 3=30kWe, 4=43kWe+48h
+  busSite: 'moon-subsurface',
+  flIdx: 3, // 0=90, 1=135, 2=136, 3=140, 4=150
+  flSquall: 'nominal',
+  zoom: 1.0,
+  selectedRepo: 'regen-workbench',
+  layers: { hub: true, robotics: true, bio: true, stem: true },
+  edges: { 'hub-flow': true, 'vc-fixture': true, 'field-fab': true, curriculum: true },
+  comments: [],
+};
+
+const state = structuredClone(DEFAULTS);
+
+const FISSION_STEPS = [
+  { label: '0 kWe Pure PV', caseId: 'pure_pv_li_ion_led_2p4_baseline', short: 'Pure PV (0 kWe)' },
+  { label: '20 kWe Hybrid', caseId: 'hybrid_20kwe_fission_pv_batt', short: '20 kWe Hybrid' },
+  { label: '25 kWe Hybrid', caseId: 'hybrid_25kwe_fission_pv_batt', short: '25 kWe Hybrid' },
+  { label: '30 kWe Hybrid', caseId: 'hybrid_30kwe_fission_pv_batt', short: '30 kWe Hybrid' },
+  { label: '43 kWe + 48h Scram', caseId: 'fission_43kwe_scram_48h_48h_batt', short: '43 kWe + 48h Scram' },
+];
+
+const FL_PACK_STEPS = [90, 135, 136, 140, 150];
+
+const DOMAIN_META = [
+  { id: 'all', label: 'All Tracks (36)' },
+  { id: 'regenerative_anti_aging', label: 'Regen / Anti-Aging (13)' },
+  { id: 'bioprinting', label: 'Bioprinting (4+1)' },
+  { id: 'hair', label: 'Hair (8)' },
+  { id: 'iris', label: 'Iris (6)' },
+  { id: 'mouth_teeth_gums_ligaments', label: 'Mouth / Dental (5)' },
+];
+
+const LAYER_META = {
+  hub: { label: 'Hub Physics & Fab', fill: '#10243d', stroke: '#38bdf8', badge: '#38bdf8' },
+  robotics: { label: 'Robotics, Drone, Air & Womb', fill: '#261e12', stroke: '#fbbf24', badge: '#fbbf24' },
+  bio: { label: 'Virtual Cells, Longevity & Cosmetic', fill: '#0f2922', stroke: '#34d399', badge: '#34d399' },
+  stem: { label: 'STEM Curriculum (33/751)', fill: '#241736', stroke: '#c084fc', badge: '#c084fc' },
+};
+
+const EDGE_META = {
+  'hub-flow': { label: 'Hub Data / Allocator CSV', color: '#38bdf8', dash: '' },
+  'vc-fixture': { label: 'Virtual-Cell Dry-Run Fixtures', color: '#34d399', dash: '6,3' },
+  'field-fab': { label: 'Field & Fab Coupling', color: '#fbbf24', dash: '6,3' },
+  curriculum: { label: 'STEM Curriculum Mirror', color: '#c084fc', dash: '2,3' },
+};
+
+const PRESETS = [
+  {
+    id: 'full',
+    title: 'Full 14-Repo Overview',
+    desc: 'All 4 layers, 9 VC adapters, 53.9% partial PPA, 140 kWh FL',
+    apply: () => Object.assign(state, structuredClone(DEFAULTS), { comments: state.comments }),
+  },
+  {
+    id: 'vc-cosmetic',
+    title: 'Virtual-Cell & Cosmetic Focus',
+    desc: '6 bio/cosmetic repos, 9 adapters across hair/iris/mouth/bioprint',
+    apply: () => {
+      state.preset = 'vc-cosmetic';
+      state.activeTab = 'panel-vc';
+      state.domain = 'all';
+      state.adapter = 'all';
+      state.licenseFilter = 'all';
+      state.layers = { hub: false, robotics: false, bio: true, stem: true };
+      state.edges = { 'hub-flow': false, 'vc-fixture': true, 'field-fab': false, curriculum: true };
+      state.selectedRepo = 'regen-workbench';
+    },
+  },
+  {
+    id: 'o2-ceiling',
+    title: 'Deep-Space 83.1% CO₂ Ceiling',
+    desc: 'PPA infeasible >80%, Mode A vs Bosch C(s), 43 kWe steady fission',
+    apply: () => {
+      state.preset = 'o2-ceiling';
+      state.activeTab = 'panel-physics';
+      state.o2Pct = 83.1;
+      state.o2Arch = 'mode_a';
+      state.o2Sink = '200K';
+      state.fissionIdx = 4;
+      state.busSite = 'mars-subsurface';
+      state.layers = { hub: true, robotics: true, bio: false, stem: true };
+      state.selectedRepo = 'habitat-resource-sandbox';
+    },
+  },
+  {
+    id: 'fl-storm',
+    title: 'Florida 3-Day Storm Edge (135 kWh)',
+    desc: 'Exposes 0.379 kWh Day-2 shed, 0.25x squall 15.72 L & 54/94 L water',
+    apply: () => {
+      state.preset = 'fl-storm';
+      state.activeTab = 'panel-physics';
+      state.flIdx = 1; // 135 kWh
+      state.flSquall = 'squall';
+      state.layers = { hub: true, robotics: true, bio: false, stem: false };
+      state.edges = { 'hub-flow': true, 'vc-fixture': false, 'field-fab': true, curriculum: false };
+      state.selectedRepo = 'rural-florida-agriculture';
+    },
+  },
+  {
+    id: 'owner-triage',
+    title: 'Owner Review & Pre-2027 Triage',
+    desc: 'anagen Dec-27/Jan-01 deadlines, permissive adapters & S3 queue',
+    apply: () => {
+      state.preset = 'owner-triage';
+      state.activeTab = 'panel-vc';
+      state.domain = 'hair';
+      state.adapter = 'all';
+      state.licenseFilter = 'permissive';
+      state.layers = { hub: true, robotics: false, bio: true, stem: true };
+      state.selectedRepo = 'anagen';
+    },
+  },
+];
+
+// Helpers
+const $ = (id) => document.getElementById(id);
+
+function syncSliderCSS(el, valueText) {
+  el.style.setProperty('--attr-min', el.min || 0);
+  el.style.setProperty('--attr-max', el.max || 100);
+  el.style.setProperty('--control-value', el.value);
+  if (valueText !== undefined) el.setAttribute('aria-valuetext', valueText);
+}
+
+// Physics calculation matching deep_space_o2_pyrolysis_study.py exact IUPAC stoichiometry
+function computeO2Point(rPct, arch, sinkKey) {
+  const inp = DATA.o2Inputs;
+  const rTotal = rPct / 100;
+  const rCeiling = inp.co2CeilingPct / 100; // 0.83095825
+  const rChem = Math.min(rTotal, rCeiling);
+  const alpha = Math.max(0, 2 - 1 / rChem); // exact r_O2 = 1 / (2 - alpha)
+  const fPpa = alpha / 0.75;
+  const ppaFeasible = alpha <= 0.75 + 1e-9;
+  const feasible = arch === 'ppa' ? ppaFeasible : true;
+
+  const recTotalKgD = inp.o2DayKg * rTotal;
+  const recChemKgD = inp.o2DayKg * rChem;
+  const nonCo2O2KgD = Math.max(0, recTotalKgD - recChemKgD);
+  const nonCo2H2oKgD = nonCo2O2KgD * (2 * 18.01528 / 31.9988);
+  const co2UtilPct = (recChemKgD / inp.co2MaxO2Kg) * 100;
+
+  // kmol/d basis (exact IUPAC molar masses)
+  const nO2 = inp.o2DayKg / 31.9988;
+  const nCo2Red = (recChemKgD / 31.9988) * 2;
+  const nCh4Prod = nCo2Red; // Sabatier stoichiometry
+  let solidCKgD = 0;
+  let c2h2KgD = 0;
+  let reactorKwhD = 0;
+  let fixedHwKg = 0;
+
+  if (arch === 'ppa') {
+    const ch4ProcKgD = nCh4Prod * Math.min(fPpa, 1.0) * 16.04246;
+    c2h2KgD = (nCh4Prod * Math.min(fPpa, 1.0) * 0.5) * 26.03728;
+    reactorKwhD = ch4ProcKgD * 12;
+    fixedHwKg = 120;
+  } else if (arch === 'mode_a') {
+    const nC = nCh4Prod * alpha;
+    solidCKgD = nC * 12.0107;
+    const ch4ProcKgD = nC * 16.04246;
+    reactorKwhD = ch4ProcKgD * 8;
+    fixedHwKg = 160;
+  } else {
+    // Standalone Bosch: CO2 + 2 H2 -> C(s) + 2 H2O (100% of reduced CO2 -> solid C)
+    solidCKgD = nCo2Red * 12.0107;
+    const co2RedKgD = nCo2Red * 44.0095;
+    reactorKwhD = co2RedKgD * 3.5;
+    fixedHwKg = 180;
+  }
+  if (nonCo2O2KgD > 1e-6) fixedHwKg += 80;
+
+  const deltaChemO2 = Math.max(0, recChemKgD - inp.o2DayKg * 0.5);
+  const deltaOgaKwhD = deltaChemO2 * 7;
+  const nonCo2KwhD = nonCo2O2KgD * 7;
+  const incKwhD = deltaOgaKwhD + reactorKwhD + nonCo2KwhD;
+  const incKw = incKwhD / 24;
+  const flux = inp.fluxes[sinkKey] || 340.595349;
+  const radAreaM2 = (incKw * 1000) / flux;
+  const radMassKg = radAreaM2 * 10;
+  const pwrMassKg = incKw * 100;
+  const solidC180 = solidCKgD * 180;
+  const solidC258 = solidCKgD * inp.waterDays;
+  const cart258Kg = solidC258 * 0.35;
+  const totalDry258Kg = fixedHwKg + pwrMassKg + radMassKg + cart258Kg;
+  const deltaO2Vs50 = Math.max(0, recTotalKgD - inp.o2DayKg * 0.5);
+  const avoidedTank258Kg = deltaO2Vs50 * inp.waterDays * 1.25;
+  const beatsTankOnly = feasible && totalDry258Kg < avoidedTank258Kg;
+
+  return {
+    rPct, alphaPct: alpha * 100, fPpaPct: fPpa * 100, feasible, ppaFeasible,
+    recTotalKgD, nonCo2O2KgD, nonCo2H2oKgD, co2UtilPct,
+    solidC180, c2h2KgD, incKw, radAreaM2, totalDry258Kg, avoidedTank258Kg, beatsTankOnly,
+  };
+}
+
+// Render Presets
+function renderPresets() {
+  const host = $('preset-grid');
+  host.innerHTML = '';
+  for (const p of PRESETS) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'preset-btn';
+    btn.setAttribute('aria-pressed', String(state.preset === p.id));
+    btn.innerHTML = `<strong>${p.title}</strong><span>${p.desc}</span>`;
+    btn.addEventListener('click', () => {
+      p.apply();
+      updateAll();
+    });
+    host.appendChild(btn);
+  }
+}
+
+// Render Domain chips & Adapter select
+function renderVCControls() {
+  const chips = $('domain-chips');
+  chips.innerHTML = '';
+  for (const d of DOMAIN_META) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'chip';
+    b.textContent = d.label;
+    b.setAttribute('aria-pressed', String(state.domain === d.id));
+    b.addEventListener('click', () => {
+      state.domain = d.id;
+      state.preset = 'custom';
+      updateAll();
+    });
+    chips.appendChild(b);
+  }
+
+  const sel = $('adapter-select');
+  if (!sel.options.length) {
+    const allOpt = document.createElement('option');
+    allOpt.value = 'all';
+    allOpt.textContent = 'All 9 Canonical Adapters';
+    sel.appendChild(allOpt);
+    for (const a of DATA.adapters) {
+      const opt = document.createElement('option');
+      opt.value = a.id;
+      opt.textContent = `${a.name} (${a.fixtureCount} fixtures)`;
+      sel.appendChild(opt);
+    }
+    sel.addEventListener('change', () => {
+      state.adapter = sel.value;
+      state.preset = 'custom';
+      updateAll();
+    });
+  }
+  sel.value = state.adapter;
+
+  document.querySelectorAll('[data-lic]').forEach(b => {
+    b.setAttribute('aria-pressed', String(b.dataset.lic === state.licenseFilter));
+  });
+}
+
+// Render Layer & Edge Checkboxes
+function renderLayerEdgeControls() {
+  const lh = $('layer-checks');
+  lh.innerHTML = '';
+  for (const [k, m] of Object.entries(LAYER_META)) {
+    const lab = document.createElement('label');
+    lab.className = 'check-item';
+    const cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.checked = state.layers[k];
+    cb.addEventListener('change', () => { state.layers[k] = cb.checked; state.preset = 'custom'; updateAll(); });
+    const sw = document.createElement('span');
+    sw.className = 'swatch';
+    sw.style.background = m.badge;
+    const sp = document.createElement('span');
+    sp.textContent = m.label;
+    lab.append(cb, sw, sp);
+    lh.appendChild(lab);
+  }
+
+  const eh = $('edge-checks');
+  eh.innerHTML = '';
+  for (const [k, m] of Object.entries(EDGE_META)) {
+    const lab = document.createElement('label');
+    lab.className = 'check-item';
+    const cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.checked = state.edges[k];
+    cb.addEventListener('change', () => { state.edges[k] = cb.checked; state.preset = 'custom'; updateAll(); });
+    const sw = document.createElement('span');
+    sw.className = 'line-swatch' + (m.dash === '6,3' ? ' dashed' : m.dash === '2,3' ? ' dotted' : '');
+    sw.style.color = m.color;
+    const sp = document.createElement('span');
+    sp.textContent = m.label;
+    lab.append(cb, sw, sp);
+    eh.appendChild(lab);
+  }
+}
+
+// Render Tab Selection
+function renderTabs() {
+  const tabs = [...document.querySelectorAll('[role="tab"]')];
+  const panels = [...document.querySelectorAll('[role="tabpanel"]')];
+  for (const tab of tabs) {
+    const selected = tab.dataset.panel === state.activeTab;
+    tab.setAttribute('aria-selected', String(selected));
+    tab.tabIndex = selected ? 0 : -1;
+  }
+  for (const panel of panels) {
+    const active = panel.id === state.activeTab;
+    if (active) {
+      panel.removeAttribute('hidden');
+    } else {
+      panel.setAttribute('hidden', 'until-found');
+    }
+  }
+}
+
+// Render Architecture SVG Map
+function renderArchMap() {
+  const svg = $('arch-svg');
+  const w = 975, h = 575;
+  svg.setAttribute('width', String(Math.round(w * state.zoom)));
+  svg.setAttribute('height', String(Math.round(h * state.zoom)));
+  $('zoom-label').textContent = `${Math.round(state.zoom * 100)}%`;
+
+  const visibleRepos = DATA.repos.filter(r => state.layers[r.layer]);
+  const visMap = new Map(visibleRepos.map(r => [r.id, r]));
+  const commentTargets = new Set(state.comments.map(c => c.targetId));
+
+  let defs = `<defs>`;
+  for (const [k, m] of Object.entries(EDGE_META)) {
+    defs += `<marker id="arrow-${k}" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="${m.color}"/></marker>`;
+  }
+  defs += `</defs>`;
+
+  // Layer bands
+  const bands = [
+    { key: 'hub', y: 20, h: 98, label: 'HUB PHYSICS, ALLOCATOR v5 & FIELD/FAB' },
+    { key: 'robotics', y: 142, h: 98, label: 'HUMANOID R0, DRONE SPC, 16-ORBIT LEO & WOMB HYSTERESIS' },
+    { key: 'bio', y: 264, h: 198, label: 'RESEARCH DESK VIRTUAL-CELL ADAPTERS, LONGEVITY & COSMETIC (HAIR / IRIS / MOUTH)' },
+    { key: 'stem', y: 476, h: 86, label: 'STEM CURRICULUM (33 COURSES / 751 LESSONS)' },
+  ];
+
+  let body = '';
+  for (const b of bands) {
+    if (!state.layers[b.key]) continue;
+    const lm = LAYER_META[b.key];
+    body += `<rect x="10" y="${b.y}" width="955" height="${b.h}" rx="10" fill="${lm.fill}" fill-opacity="0.34" stroke="${lm.stroke}" stroke-opacity="0.22" />`;
+    body += `<text x="22" y="${b.y + 15}" fill="${lm.stroke}" font-size="10" font-family="ui-monospace, monospace" font-weight="600" opacity="0.85">${b.label}</text>`;
+  }
+
+  // Connections
+  for (const c of DATA.connections) {
+    if (!state.edges[c.type]) continue;
+    const src = visMap.get(c.from);
+    const dst = visMap.get(c.to);
+    if (!src || !dst) continue;
+    const em = EDGE_META[c.type];
+    const x1 = src.x + src.w / 2;
+    const y1 = src.y + (dst.y > src.y ? src.h : dst.y < src.y ? 0 : src.h / 2);
+    const x2 = dst.x + dst.w / 2;
+    const y2 = dst.y + (dst.y > src.y ? 0 : dst.y < src.y ? dst.h : dst.h / 2);
+    const mx = (x1 + x2) / 2;
+    const my = (y1 + y2) / 2;
+    const d = (Math.abs(src.y - dst.y) < 10)
+      ? `M ${src.x < dst.x ? src.x + src.w : src.x} ${src.y + src.h / 2} Q ${mx} ${src.y - 12}, ${src.x < dst.x ? dst.x : dst.x + dst.w} ${dst.y + dst.h / 2}`
+      : `M ${x1} ${y1} C ${x1} ${my}, ${x2} ${my}, ${x2} ${y2}`;
+    const dashAttr = em.dash ? `stroke-dasharray="${em.dash}"` : '';
+    body += `<path d="${d}" fill="none" stroke="${em.color}" stroke-width="1.6" stroke-opacity="0.72" ${dashAttr} marker-end="url(#arrow-${c.type})"/>`;
+  }
+
+  // Nodes
+  for (const r of visibleRepos) {
+    const lm = LAYER_META[r.layer];
+    const isSel = r.id === state.selectedRepo;
+    const hasC = commentTargets.has(r.id);
+    const stroke = hasC ? '#fbbf24' : (isSel ? '#e0f2fe' : lm.stroke);
+    const sw = hasC || isSel ? 2.2 : 1.2;
+    body += `
+      <g class="repo-node ${hasC ? 'has-comment' : ''}" data-repo="${r.id}" tabindex="0" role="button" aria-label="${r.label}: ${r.subtitle}">
+        <rect class="node-box" x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" rx="8" fill="${lm.fill}" stroke="${stroke}" stroke-width="${sw}"/>
+        <text x="${r.x + 10}" y="${r.y + 19}" fill="#f1f5f9" font-size="12" font-weight="650">${escapeXml(r.label)}</text>
+        <text x="${r.x + 10}" y="${r.y + 35}" fill="#98a9c4" font-size="10.5">${escapeXml(r.subtitle)}</text>
+        <text x="${r.x + 10}" y="${r.y + 50}" fill="${lm.badge}" font-size="10" font-family="ui-monospace, monospace">${r.head} · ${escapeXml(r.tests)}</text>
+        ${hasC ? `<circle cx="${r.x + r.w - 11}" cy="${r.y + 11}" r="5.5" fill="#fbbf24"/>` : ''}
+      </g>`;
+  }
+
+  svg.innerHTML = defs + body;
+
+  svg.querySelectorAll('.repo-node').forEach(g => {
+    const open = () => {
+      state.selectedRepo = g.dataset.repo;
+      renderNodeInspector();
+      openCommentDialog({
+        targetId: g.dataset.repo,
+        targetLabel: DATA.repos.find(x => x.id === g.dataset.repo).label,
+        targetFile: DATA.repos.find(x => x.id === g.dataset.repo).keyPath,
+        info: DATA.repos.find(x => x.id === g.dataset.repo).highlight,
+      });
+    };
+    g.addEventListener('click', open);
+    g.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
+  });
+
+  renderNodeInspector();
+}
+
+function renderNodeInspector() {
+  const repo = DATA.repos.find(r => r.id === state.selectedRepo) || DATA.repos[0];
+  const box = $('node-inspector');
+  box.innerHTML = `
+    <div>
+      <h3>${escapeHtml(repo.label)} <span class="pill ok" style="margin-left:6px;">${repo.head}</span></h3>
+      <p><code>${escapeHtml(repo.keyPath)}</code> — ${escapeHtml(repo.highlight)}</p>
+    </div>
+    <button type="button" class="btn-ghost" id="insp-comment-btn">+ Add Note on ${escapeHtml(repo.id)}</button>
+  `;
+  $('insp-comment-btn').addEventListener('click', () => openCommentDialog({
+    targetId: repo.id,
+    targetLabel: repo.label,
+    targetFile: repo.keyPath,
+    info: repo.highlight,
+  }));
+}
+
+// Render Virtual-Cell Matrix
+function renderVirtualCells() {
+  const filteredAdapters = DATA.adapters.filter(a => {
+    if (state.adapter !== 'all' && a.id !== state.adapter) return false;
+    if (state.domain !== 'all' && !a.domains.includes(state.domain)) return false;
+    if (state.licenseFilter === 'permissive' && a.licenseTier !== 'permissive') return false;
+    return true;
+  });
+  const allowedAdapterIds = new Set(filteredAdapters.map(a => a.id));
+
+  const filteredFixtures = DATA.fixtures.filter(fx => {
+    if (!allowedAdapterIds.has(fx.adapter)) return false;
+    if (state.domain !== 'all' && fx.domain !== state.domain) return false;
+    return true;
+  });
+
+  const reposHit = new Set(filteredFixtures.map(f => f.repo));
+
+  $('vc-kpis').innerHTML = `
+    <div class="kpi-card"><div class="kpi-label">Adapters Shown</div><div class="kpi-val">${filteredAdapters.length} / 9</div><div class="kpi-sub">Pure-stdlib, opt-in CLI</div></div>
+    <div class="kpi-card"><div class="kpi-label">Fixtures Verified</div><div class="kpi-val">${filteredFixtures.length} / 36</div><div class="kpi-sub">100% offline valid (+1 ESM bundle)</div></div>
+    <div class="kpi-card"><div class="kpi-label">Active Bio/Cosmetic Repos</div><div class="kpi-val">${reposHit.size} / 6</div><div class="kpi-sub">Regen, Bioprint, Hair, Iris, Mouth</div></div>
+    <div class="kpi-card"><div class="kpi-label">Empirical E4 Upgrades</div><div class="kpi-val" style="color:var(--accent-amber);">0 / 12</div><div class="kpi-sub">39 empirical links uninflated</div></div>
+  `;
+
+  const commentTargets = new Set(state.comments.map(c => c.targetId));
+  const grid = $('adapter-grid');
+  grid.innerHTML = '';
+  for (const a of filteredAdapters) {
+    const licClass = a.licenseTier === 'permissive' ? 'perm' : (a.licenseTier === 'hosted-api' ? 'api' : 'nc');
+    const card = document.createElement('article');
+    card.className = 'adapter-card' + (commentTargets.has(`adapter:${a.id}`) ? ' selected-comment' : '');
+    card.innerHTML = `
+      <div class="adapter-top">
+        <div>
+          <div class="adapter-name">${escapeHtml(a.name)}</div>
+          <div class="adapter-org">${escapeHtml(a.org)} · ${a.fixtureCount} fixtures (${a.hubHookCount} Hub hooks)</div>
+        </div>
+        <button type="button" class="zoom-btn" data-comment-adapter="${a.id}" title="Add follow-up note">+ Note</button>
+      </div>
+      <div class="adapter-mod">${escapeHtml(a.modality)}</div>
+      <div class="tag-row">
+        <span class="mini-tag ${licClass}">${escapeHtml(a.license)}</span>
+        ${a.envVars.map(v => `<span class="mini-tag">${escapeHtml(v)}</span>`).join('')}
+        ${a.loopbackAllowed ? `<span class="mini-tag">local loopback ok</span>` : `<span class="mini-tag api">HTTPS-only</span>`}
+      </div>
+      <div class="adapter-cli">${escapeHtml(a.cli)}</div>
+    `;
+    card.querySelector('[data-comment-adapter]').addEventListener('click', () => openCommentDialog({
+      targetId: `adapter:${a.id}`,
+      targetLabel: `Adapter: ${a.name}`,
+      targetFile: `regen-workbench/config/virtual-cell-adapters.json (${a.id})`,
+      info: `${a.modality} | License: ${a.license} | Env: ${a.envVars.join(', ')}`,
+    }));
+    grid.appendChild(card);
+  }
+
+  const tbody = $('fixture-tbody');
+  tbody.innerHTML = filteredFixtures.map(fx => `
+    <tr>
+      <td><strong>${escapeHtml(fx.repo)}</strong></td>
+      <td><code>${escapeHtml(fx.adapter)}</code></td>
+      <td>${escapeHtml(fx.domain)}</td>
+      <td><div><code>${escapeHtml(fx.requestId)}</code></div><div style="font-size:11px;color:var(--text-muted);">${escapeHtml(fx.path)}</div></td>
+      <td style="font-family:var(--font-mono);">${fx.negControls}</td>
+      <td><code>${fx.sha12}</code></td>
+    </tr>
+  `).join('') || `<tr><td colspan="6" style="color:var(--text-muted);text-align:center;padding:18px;">No fixtures match the active domain / license filter.</td></tr>`;
+}
+
+// Render Physics Tab
+function renderPhysics() {
+  // 1. O2 Closure curve & point
+  const pt = computeO2Point(state.o2Pct, state.o2Arch, state.o2Sink);
+  $('o2-slider-val').textContent = `${state.o2Pct.toFixed(1)}%`;
+  syncSliderCSS($('o2-slider'), `${state.o2Pct.toFixed(1)} percent oxygen closure`);
+
+  document.querySelectorAll('[data-arch]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.arch === state.o2Arch)));
+  document.querySelectorAll('[data-sink]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.sink === state.o2Sink)));
+
+  const badge = $('o2-feas-badge');
+  if (!pt.feasible) {
+    badge.className = 'pill warn';
+    badge.textContent = 'PPA Infeasible (>80%)';
+  } else if (pt.nonCo2O2KgD > 1e-6) {
+    badge.className = 'pill warn';
+    badge.textContent = 'Needs Non-CO₂ O₂';
+  } else if (pt.beatsTankOnly) {
+    badge.className = 'pill ok';
+    badge.textContent = 'Beats Tank-Only';
+  } else {
+    badge.className = 'pill info';
+    badge.textContent = 'Stoichiometrically Valid';
+  }
+
+  $('o2-summary-line').textContent = !pt.feasible
+    ? `At ${pt.rPct.toFixed(1)}% O₂, required H₂ recovery α = ${pt.alphaPct.toFixed(2)}% exceeds PPA's 75% ceiling (max 80.0% O₂). Switch to Mode A CH₄ pyrolysis or Mode B Bosch.`
+    : `CH₄ H₂-recovery α = ${pt.alphaPct.toFixed(2)}% (CO₂ utilization ${pt.co2UtilPct.toFixed(2)}%).${pt.nonCo2O2KgD > 1e-6 ? ` Exceeds 83.10% pure CO₂ ceiling — needs ${pt.nonCo2O2KgD.toFixed(3)} kg/d non-CO₂ O₂.` : ''}`;
+
+  // Draw O2 stoichiometric SVG curve
+  const svg = $('o2-svg');
+  const padL = 42, padR = 14, padT = 16, padB = 28, W = 460, H = 195;
+  const xForR = (r) => padL + ((r - 50) / 35) * (W - padL - padR);
+  const yForA = (a) => H - padB - (a / 100) * (H - padT - padB);
+
+  let pathPts = [];
+  for (let r = 50; r <= 83.1; r += 0.5) {
+    const a = (2 - 1 / (r / 100)) * 100;
+    pathPts.push(`${xForR(r).toFixed(1)},${yForA(a).toFixed(1)}`);
+  }
+  const curX = xForR(state.o2Pct);
+  const curY = yForA(Math.min(pt.alphaPct, 100));
+
+  svg.innerHTML = `
+    <rect x="${padL}" y="${padT}" width="${xForR(80) - padL}" height="${H - padT - padB}" fill="rgba(52,211,153,0.06)"/>
+    <rect x="${xForR(80)}" y="${padT}" width="${xForR(83.1) - xForR(80)}" height="${H - padT - padB}" fill="rgba(251,191,36,0.08)"/>
+    <rect x="${xForR(83.1)}" y="${padT}" width="${W - padR - xForR(83.1)}" height="${H - padT - padB}" fill="rgba(251,113,133,0.10)"/>
+    <line x1="${padL}" y1="${H - padB}" x2="${W - padR}" y2="${H - padB}" stroke="#3d5275"/>
+    <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${H - padB}" stroke="#3d5275"/>
+    <line x1="${xForR(53.88)}" y1="${padT}" x2="${xForR(53.88)}" y2="${H - padB}" stroke="#34d399" stroke-dasharray="3,3" stroke-opacity="0.7"/>
+    <line x1="${xForR(80)}" y1="${padT}" x2="${xForR(80)}" y2="${H - padB}" stroke="#fbbf24" stroke-dasharray="4,3"/>
+    <line x1="${xForR(83.1)}" y1="${padT}" x2="${xForR(83.1)}" y2="${H - padB}" stroke="#fb7185" stroke-dasharray="4,3"/>
+    <polyline points="${pathPts.join(' ')}" fill="none" stroke="#38bdf8" stroke-width="2.4"/>
+    <circle cx="${curX.toFixed(1)}" cy="${curY.toFixed(1)}" r="6" fill="${pt.feasible ? '#38bdf8' : '#fb7185'}" stroke="#0b1018" stroke-width="2"/>
+    <text x="${xForR(53.88) + 3}" y="${padT + 11}" fill="#86efac" font-size="9.5" font-family="ui-monospace, monospace">53.88% H2O-match</text>
+    <text x="${xForR(80) - 4}" y="${padT + 24}" text-anchor="end" fill="#fde68a" font-size="9.5" font-family="ui-monospace, monospace">80% PPA max</text>
+    <text x="${xForR(83.1) - 3}" y="${padT + 38}" text-anchor="end" fill="#fda4af" font-size="9.5" font-family="ui-monospace, monospace">83.1% CO2</text>
+    <text x="${padL}" y="${H - 8}" fill="#98a9c4" font-size="10" font-family="ui-monospace, monospace">50%</text>
+    <text x="${xForR(65)}" y="${H - 8}" text-anchor="middle" fill="#98a9c4" font-size="10" font-family="ui-monospace, monospace">65% O₂ Closure</text>
+    <text x="${W - padR}" y="${H - 8}" text-anchor="end" fill="#98a9c4" font-size="10" font-family="ui-monospace, monospace">85%</text>
+    <text x="6" y="${padT + 8}" fill="#98a9c4" font-size="9.5" font-family="ui-monospace, monospace">α 100%</text>
+    <text x="14" y="${H - padB}" fill="#98a9c4" font-size="9.5" font-family="ui-monospace, monospace">0%</text>
+  `;
+
+  $('o2-metrics').innerHTML = `
+    <div class="m-box"><div class="ml">Solid Carbon (180 d)</div><div class="mv ${pt.solidC180 === 0 ? 'good' : 'warn'}">${pt.solidC180.toFixed(1)} kg</div></div>
+    <div class="m-box"><div class="ml">258.1d Dry Mass (${state.o2Sink})</div><div class="mv ${pt.beatsTankOnly ? 'good' : (pt.feasible ? '' : 'bad')}">${pt.feasible ? pt.totalDry258Kg.toFixed(1) + ' kg' : 'INFEASIBLE'}</div></div>
+    <div class="m-box"><div class="ml">Avoided O₂ + 25% Tank</div><div class="mv">${pt.avoidedTank258Kg.toFixed(1)} kg</div></div>
+    <div class="m-box"><div class="ml">Inc. Power / 290K Rad</div><div class="mv">${pt.incKw.toFixed(2)} kW · +${pt.radAreaM2.toFixed(1)} m²</div></div>
+  `;
+
+  // 2. Moon / Mars Transient Bus
+  const fStep = FISSION_STEPS[state.fissionIdx];
+  $('fission-slider-val').textContent = fStep.label;
+  syncSliderCSS($('fission-slider'), fStep.label);
+  document.querySelectorAll('[data-bus-site]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.busSite === state.busSite)));
+
+  const sData = DATA.busSites[state.busSite];
+  const curCase = sData.cases[fStep.caseId];
+  $('bus-card-title').textContent = `${state.busSite === 'moon-subsurface' ? 'Moon' : 'Mars'} Subsurface (${sData.cycleHours} h) Transient Bus`;
+  $('bus-save-badge').textContent = curCase.vsS6Pct >= 0 ? `−${curCase.vsS6Pct.toFixed(1)}% vs s006 PV` : `+${Math.abs(curCase.vsS6Pct).toFixed(1)}% vs s006 PV`;
+  $('bus-save-badge').className = curCase.vsS6Pct >= 30 ? 'pill ok' : 'pill warn';
+  $('bus-summary-line').textContent = `Coupled continuous bus load ${sData.coupledKwe.toFixed(2)} kWe; static s006 pure-PV Li-ion reference = ${(sData.s6StaticKg / 1000).toFixed(2)} t.`;
+
+  const maxMass = Math.max(...FISSION_STEPS.map(fs => sData.cases[fs.caseId].massKg), sData.s6StaticKg);
+  $('bus-bars').innerHTML = FISSION_STEPS.map((fs, idx) => {
+    const c = sData.cases[fs.caseId];
+    const pct = (c.massKg / maxMass) * 100;
+    const color = idx === 4 ? '#34d399' : (idx === 0 ? '#fb7185' : '#38bdf8');
+    return `
+      <div class="bar-row ${idx === state.fissionIdx ? 'active-bar' : ''}">
+        <span>${fs.short}</span>
+        <div class="bar-track"><div class="bar-fill" style="width:${pct.toFixed(1)}%;background:${color};"></div></div>
+        <span style="font-family:var(--font-mono);text-align:right;">${(c.massKg / 1000).toFixed(2)} t</span>
+      </div>`;
+  }).join('');
+
+  $('bus-metrics').innerHTML = `
+    <div class="m-box"><div class="ml">Selected Li-Ion Mass</div><div class="mv ${curCase.massKg < 50000 ? 'good' : 'warn'}">${(curCase.massKg / 1000).toFixed(2)} t (${curCase.usableKwh.toFixed(0)} kWh)</div></div>
+    <div class="m-box"><div class="ml">Peak Daytime PV Required</div><div class="mv">${curCase.pv.toFixed(1)} kWe</div></div>
+  `;
+
+  // 3. Florida 3-Day Storm Pack
+  const flPackKwh = FL_PACK_STEPS[state.flIdx];
+  $('fl-slider-val').textContent = `${flPackKwh} kWh`;
+  syncSliderCSS($('fl-slider'), `${flPackKwh} kilowatt-hours battery pack`);
+  document.querySelectorAll('[data-squall]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.squall === state.flSquall)));
+
+  const flRow = DATA.flPacks[flPackKwh];
+  const isSquall = state.flSquall === 'squall';
+  const passBadge = $('fl-pass-badge');
+  if (isSquall) {
+    passBadge.className = 'pill warn';
+    passBadge.textContent = flPackKwh >= 135 ? 'Hybrid 25kW: 15.72 L' : 'Hybrid 25kW: 48.43 L';
+  } else if (flRow.passCases === 6) {
+    passBadge.className = 'pill ok';
+    passBadge.textContent = `6/6 Pass (0 kWh Shed)`;
+  } else {
+    passBadge.className = 'pill warn';
+    passBadge.textContent = `${flRow.passCases}/6 Pass (Sheds ${flRow.day2Shed.toFixed(3)} kWh)`;
+  }
+
+  $('fl-summary-line').textContent = isSquall
+    ? `Day-2 0.25x hurricane squall pushes wet__augmented_bio C_min to 180.30 kWh (standalone sheds 52.39 kWh at 135–140 kWh), closed to 0 kWh shed by 25 kW hybrid generator using ${flPackKwh >= 135 ? '15.72 L' : '48.43 L'} fuel vs 92.98 L generator-only.`
+    : `Nominal 3-day storm sequence (Day-2 7h convective outage): governing wet__augmented_bio C_min = 135.421655 kWh. 135 kWh sheds 0.379489 kWh (5/6 pass); 136 kWh is minimal integer and 140 kWh is recommended margin pack (+0.649 kWh trough margin).`;
+
+  $('fl-metrics').innerHTML = `
+    <div class="m-box"><div class="ml">3-Day Zero-Shed Pass Rate</div><div class="mv ${!isSquall && flRow.passCases === 6 ? 'good' : 'warn'}">${isSquall ? '0/6 standalone · 6/6 hybrid' : `${flRow.passCases} / ${flRow.totalCases} cases`}</div></div>
+    <div class="m-box"><div class="ml">Day-2 Critical Shed</div><div class="mv ${!isSquall && flRow.day2Shed === 0 ? 'good' : 'bad'}">${isSquall ? (flPackKwh >= 135 ? '52.39 kWh (0 hybrid)' : '81.27 kWh (0 hybrid)') : `${flRow.day2Shed.toFixed(6)} kWh`}</div></div>
+    <div class="m-box"><div class="ml">Water Pre-Fill (Zero Shortfall / Reserve)</div><div class="mv good">${flPackKwh >= 136 ? '54 L / 94 L' : (flPackKwh === 135 ? '54.29 L / 94.29 L' : '141.93 L / 181.93 L')}</div></div>
+    <div class="m-box"><div class="ml">30-Day Salt A / Salt B Stockouts</div><div class="mv">Salt A: 0/27 · Salt B: 3/27</div></div>
+  `;
+}
+
+// Render Sidebar Comments
+function renderComments() {
+  $('comment-count').textContent = String(state.comments.length);
+  const host = $('comment-list');
+  if (!state.comments.length) {
+    host.innerHTML = '<p class="empty-note">Click any repository node in the map or any adapter card to attach follow-up notes for your prompt.</p>';
+    return;
+  }
+  host.innerHTML = '';
+  for (const c of state.comments) {
+    const div = document.createElement('div');
+    div.className = 'comment-card';
+    div.innerHTML = `
+      <div class="comment-head">
+        <span class="comment-target">${escapeHtml(c.targetLabel)}</span>
+        <button type="button" class="icon-del" aria-label="Delete note for ${escapeHtml(c.targetLabel)}">✕</button>
+      </div>
+      <div>${escapeHtml(c.text)}</div>
+    `;
+    div.querySelector('.icon-del').addEventListener('click', () => {
+      state.comments = state.comments.filter(x => x.id !== c.id);
+      updateAll();
+    });
+    host.appendChild(div);
+  }
+}
+
+// Natural-language Prompt Output (only non-default choices + comments + self-contained context)
+function updatePrompt() {
+  const lines = [];
+  const hiddenLayers = Object.entries(state.layers).filter(([, v]) => !v).map(([k]) => LAYER_META[k].label);
+  const visibleLayers = Object.entries(state.layers).filter(([, v]) => v).map(([k]) => LAYER_META[k].label);
+
+  lines.push(`Working from the checkpointed settlement-007 portfolio (branch agy/settlement-007, tag checkpoint/settlement-007-2026-12-02 across 14 active repositories; origin/main untouched):`);
+
+  const focusBits = [];
+  if (hiddenLayers.length > 0) {
+    focusBits.push(`narrow scope to the ${visibleLayers.join(', ')} layer(s)`);
+  }
+  if (state.domain !== DEFAULTS.domain) {
+    const dLabel = DOMAIN_META.find(d => d.id === state.domain)?.label || state.domain;
+    focusBits.push(`focus the virtual-cell Research Desk workflow on the ${dLabel} track`);
+  }
+  if (state.adapter !== DEFAULTS.adapter) {
+    const aObj = DATA.adapters.find(a => a.id === state.adapter);
+    focusBits.push(`target the ${aObj ? aObj.name : state.adapter} adapter (${aObj ? aObj.cli : state.adapter})`);
+  }
+  if (state.licenseFilter === 'permissive') {
+    focusBits.push(`restrict virtual-cell adapters to permissive Apache-2.0/MIT models only (Google CellGemma and Tahoe-x1)`);
+  }
+
+  // Non-default physics selections
+  const physBits = [];
+  if (Math.abs(state.o2Pct - DEFAULTS.o2Pct) > 0.05 || state.o2Arch !== DEFAULTS.o2Arch || state.o2Sink !== DEFAULTS.o2Sink) {
+    const pt = computeO2Point(state.o2Pct, state.o2Arch, state.o2Sink);
+    const archName = state.o2Arch === 'ppa' ? 'Sabatier + PPA' : (state.o2Arch === 'mode_a' ? 'Mode A CH4 pyrolysis' : 'Mode B standalone Bosch');
+    physBits.push(`evaluate deep-space O₂ closure at ${state.o2Pct.toFixed(1)}% under ${archName} with a ${state.o2Sink} radiator sink (${pt.feasible ? `${pt.solidC180.toFixed(1)} kg solid C/180d, ${pt.totalDry258Kg.toFixed(1)} kg 258d dry mass` : 'PPA stoichiometrically infeasible above 80% O₂'})`);
+  }
+  if (state.fissionIdx !== DEFAULTS.fissionIdx || state.busSite !== DEFAULTS.busSite) {
+    const fs = FISSION_STEPS[state.fissionIdx];
+    const c = DATA.busSites[state.busSite].cases[fs.caseId];
+    physBits.push(`inspect ${state.busSite} transient storage under ${fs.label} (${(c.massKg / 1000).toFixed(2)} t Li-ion, ${c.pv.toFixed(1)} kWe peak PV)`);
+  }
+  if (state.flIdx !== DEFAULTS.flIdx || state.flSquall !== DEFAULTS.flSquall) {
+    const kwh = FL_PACK_STEPS[state.flIdx];
+    physBits.push(`analyze rural Florida 3-day storm recovery at ${kwh} kWh pack capacity under the ${state.flSquall === 'squall' ? 'Day-2 0.25x hurricane squall (hybrid 25 kW generator comparison)' : 'nominal 3-day convective sequence'}`);
+  }
+
+  if (focusBits.length) {
+    lines.push(`\nScope & virtual-cell focus: Please ${focusBits.join('; ')}.`);
+  }
+  if (physBits.length) {
+    lines.push(`\nPhysics & trade operating point: Please ${physBits.join('; ')}.`);
+  }
+
+  if (state.comments.length) {
+    lines.push(`\nSpecific component feedback and follow-ups:`);
+    for (const c of state.comments) {
+      lines.push(`- **${c.targetLabel}** (${c.targetFile}): ${c.text}`);
+    }
+  } else if (!focusBits.length && !physBits.length) {
+    lines.push(`\nNext-step request: Review the current settlement-007 baseline (36 offline virtual-cell fixtures across 6 repos / 9 adapters, 39 uninflated empirical longevity links with 34 pending owner S3 review, and imminent anagen 2026-12-27 / 2027-01-01 refresh windows) and propose the highest-leverage next steps for settlement-008 while keeping origin/main untouched and preserving all synthetic/in-silico safety boundaries.`);
+  } else {
+    lines.push(`\nKeep all existing settlement-001..007 frozen artifacts, WIP files, and synthetic/in-silico-only epistemic guardrails intact.`);
+  }
+
+  $('prompt-output').textContent = lines.join('\n');
+}
+
+// Modal Dialog wiring (Modern Web Guidance compliant: returnValue reset + closedby fallback)
+let pendingDialogTarget = null;
+const dlg = $('comment-dialog');
+
+function openCommentDialog(target) {
+  pendingDialogTarget = target;
+  $('dlg-title').textContent = `Note for ${target.targetLabel}`;
+  $('dlg-sub').textContent = target.targetFile;
+  $('dlg-info').textContent = target.info;
+  $('dlg-text').value = '';
+  dlg.showModal();
+}
+
+dlg.addEventListener('close', () => {
+  const rv = dlg.returnValue;
+  dlg.returnValue = '';
+  if (rv === 'save' && pendingDialogTarget) {
+    const txt = $('dlg-text').value.trim();
+    if (txt) {
+      state.comments.push({
+        id: Date.now() + Math.random(),
+        targetId: pendingDialogTarget.targetId,
+        targetLabel: pendingDialogTarget.targetLabel,
+        targetFile: pendingDialogTarget.targetFile,
+        text: txt,
+      });
+      updateAll();
+    }
+  }
+  pendingDialogTarget = null;
+});
+
+// Pointer-position light-dismiss fallback for browsers without HTMLDialogElement.prototype.closedBy
+if (!('closedBy' in HTMLDialogElement.prototype)) {
+  const outside = (e, d) => {
+    const r = d.getBoundingClientRect();
+    return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+  };
+  let pressedOut = false;
+  dlg.addEventListener('pointerdown', (e) => { pressedOut = outside(e, dlg); });
+  dlg.addEventListener('pointerup', (e) => { if (pressedOut && outside(e, dlg)) dlg.close(''); });
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+function escapeXml(s) { return escapeHtml(s).replace(/'/g, '&apos;'); }
+
+function updateAll() {
+  renderPresets();
+  renderVCControls();
+  renderLayerEdgeControls();
+  renderTabs();
+  renderArchMap();
+  renderVirtualCells();
+  renderPhysics();
+  renderComments();
+  updatePrompt();
+}
+
+// Wire static events once
+function initEvents() {
+  // Tabs click + arrow keyboard nav + beforematch find-in-page sync
+  const tabs = [...document.querySelectorAll('[role="tab"]')];
+  tabs.forEach((tab, idx) => {
+    tab.addEventListener('click', () => {
+      state.activeTab = tab.dataset.panel;
+      renderTabs();
+    });
+    tab.addEventListener('keydown', (e) => {
+      let next = null;
+      if (e.key === 'ArrowRight') next = (idx + 1) % tabs.length;
+      else if (e.key === 'ArrowLeft') next = (idx - 1 + tabs.length) % tabs.length;
+      else if (e.key === 'Home') next = 0;
+      else if (e.key === 'End') next = tabs.length - 1;
+      if (next !== null) {
+        e.preventDefault();
+        tabs[next].focus();
+        state.activeTab = tabs[next].dataset.panel;
+        renderTabs();
+      }
+    });
+  });
+
+  document.querySelectorAll('[role="tabpanel"]').forEach(panel => {
+    panel.addEventListener('beforematch', () => {
+      state.activeTab = panel.id;
+      renderTabs();
+    });
+  });
+
+  // License toggle
+  document.querySelectorAll('[data-lic]').forEach(b => b.addEventListener('click', () => {
+    state.licenseFilter = b.dataset.lic;
+    state.preset = 'custom';
+    updateAll();
+  }));
+
+  // Physics controls
+  $('o2-slider').addEventListener('input', (e) => {
+    state.o2Pct = parseFloat(e.target.value);
+    state.preset = 'custom';
+    renderPhysics();
+    updatePrompt();
+  });
+  document.querySelectorAll('[data-arch]').forEach(b => b.addEventListener('click', () => {
+    state.o2Arch = b.dataset.arch; state.preset = 'custom'; renderPhysics(); updatePrompt();
+  }));
+  document.querySelectorAll('[data-sink]').forEach(b => b.addEventListener('click', () => {
+    state.o2Sink = b.dataset.sink; state.preset = 'custom'; renderPhysics(); updatePrompt();
+  }));
+
+  $('fission-slider').addEventListener('input', (e) => {
+    state.fissionIdx = parseInt(e.target.value, 10);
+    state.preset = 'custom';
+    renderPhysics();
+    updatePrompt();
+  });
+  document.querySelectorAll('[data-bus-site]').forEach(b => b.addEventListener('click', () => {
+    state.busSite = b.dataset.busSite; state.preset = 'custom'; renderPhysics(); updatePrompt();
+  }));
+
+  $('fl-slider').addEventListener('input', (e) => {
+    state.flIdx = parseInt(e.target.value, 10);
+    state.preset = 'custom';
+    renderPhysics();
+    updatePrompt();
+  });
+  document.querySelectorAll('[data-squall]').forEach(b => b.addEventListener('click', () => {
+    state.flSquall = b.dataset.squall; state.preset = 'custom'; renderPhysics(); updatePrompt();
+  }));
+
+  // Zoom
+  $('zoom-in').addEventListener('click', () => { state.zoom = Math.min(1.5, +(state.zoom + 0.1).toFixed(2)); renderArchMap(); });
+  $('zoom-out').addEventListener('click', () => { state.zoom = Math.max(0.6, +(state.zoom - 0.1).toFixed(2)); renderArchMap(); });
+  $('zoom-reset').addEventListener('click', () => { state.zoom = 1.0; renderArchMap(); });
+
+  // Copy Prompt
+  $('copy-btn').addEventListener('click', async () => {
+    const text = $('prompt-output').textContent;
+    let ok = false;
+    try {
+      await navigator.clipboard.writeText(text);
+      ok = true;
+    } catch {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      ok = document.execCommand('copy');
+      ta.remove();
+    }
+    $('copy-status').textContent = ok ? 'Copied!' : 'Select & copy manually';
+    setTimeout(() => { $('copy-status').textContent = ''; }, 1800);
+  });
+
+  // Reset defaults
+  $('reset-all-btn').addEventListener('click', () => {
+    Object.assign(state, structuredClone(DEFAULTS));
+    updateAll();
+  });
+}
+
+initEvents();
+updateAll();
+</script>
+</body>
+</html>

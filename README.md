@@ -17,6 +17,14 @@ An open-source, Fable-II-inspired 3D hidden underground Bell Labs–style resear
 - **Off-World Biome Scenarios & Closed-Loop ECLSS (`habitat-resource-sandbox`):** Switch live between **Earth Underground FL (`1.0g`)**, **Lunar South Pole (`0.17g`)**, **Martian Lava Tube (`0.38g`)**, and **Orbital Spin-Ring (`0.65g`)** with biome-specific gravity, pressurized surface airlocks, `43 kWe` fission + SCRAM Li-ion failover, `290 K` passive radiator sizing, and closed-form O₂ pyrolysis / PPA / Bosch solvers (`r_O2 = 1 / (2 - α)`).
 - **Closed-Loop Economy & Zero Safety Lockouts:** Fund satellite internet and hard-to-synthesize research consumables via remote freelance contracts or surface gigs while researching eternal-youth closed-loop milestones — with honest warning alerts and real simulated failure consequences rather than artificial player lockouts.
 
+## Base Editing Hub (CRISPR, Base/Prime/RNA Editing Workbench & Evidence Atlas)
+
+**[Open the Live Web Explorer](https://dylanstechmann.github.io/base-editing-hub/)** · **[Source Repository (`base-editing-hub`)](https://github.com/dylanstechmann/base-editing-hub)**
+
+A zero-dependency browser workbench and pure-Python stdlib computational toolkit serving as the shared CRISPR and DNA/RNA editing hub across sibling projects (`reversible-iris-color-change`, `anagen`, `regen-workbench`, `geroscience-compound-atlas`, `bioprinting-workbench`, `artificial-womb-models`, and controlled-environment crop tracks):
+- **Verified GRCh38 Benchmark Locus Library & Sequence Workbench:** 10 Ensembl release 116 genomic windows (`HERC2 rs12913832`, `TYR`, `PCSK9`, `LMNA`, `HBG1`, `COL7A1`, `KCNJ13`, `HBB E6V`, `AR` & `DKK1` promoters) with interactive PAM/editing-window/bystander analysis (`SpCas9`, `ABE8e-Y149V`, `YE1`, `SpG`, `SpRY`, `SaCas9`), Prime Editing `pegRNA` PBS/RTT + PE3 geometry, reversible ADAR RNA (`A→I`) & CRISPRi/a promoter scanning, and local off-target mismatch scoring — verified for exact Python↔JavaScript parity.
+- **Diploid Delivery-to-Mosaicism Simulator & Primary Literature Catalog:** Live 100-cell tissue patch visualizer comparing bulk NGS allele percentages against true homozygous/heterozygous/bystander-bearing cell fractions, paired with 23 SHA-256 receipt-backed core studies (54 observations) plus 6 Europe PMC–verified additive modality papers (`CRISPRoff`, `LEAPER` ADAR, `eVLP`, embryo Cas9 DSB boundaries, `SpG`/`SpRY`, and `epegRNA`).
+
 ## Interactive Settlement-007 Portfolio & Virtual-Cell Explorer
 
 **[Open the Live Interactive Playground](https://dylanstechmann.github.io/dylanstechmann/)** ([source `docs/index.html`](docs/index.html))

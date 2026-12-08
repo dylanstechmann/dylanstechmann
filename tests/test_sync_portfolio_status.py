@@ -299,6 +299,111 @@ class PortfolioStatusSyncTests(unittest.TestCase):
                 ok, _ = sync_portfolio_status.check_github_commit_ci("dylanstechmann", "base-editing-hub", sha)
                 self.assertFalse(ok)
 
+        # Cross-workflow same job name must NOT mask a failing workflow suite.
+        with mock.patch.object(
+            subprocess,
+            "run",
+            _fake_gh(
+                [
+                    {"id": 10, "name": "test", "status": "completed", "conclusion": "failure", "check_suite": {"id": 1}},
+                    {"id": 20, "name": "test", "status": "completed", "conclusion": "success", "check_suite": {"id": 2}},
+                ]
+            ),
+        ):
+            ok, msg = sync_portfolio_status.check_github_commit_ci("dylanstechmann", "regen-workbench", sha)
+            self.assertFalse(ok)
+            self.assertIn("not green", msg)
+
+        # Within the same check_suite, an in-progress rerun blocks as pending; a completed green rerun passes.
+        with mock.patch.object(
+            subprocess,
+            "run",
+            _fake_gh(
+                [
+                    {"id": 10, "name": "portable", "status": "completed", "conclusion": "failure", "check_suite": {"id": 5}},
+                    {"id": 25, "name": "portable", "status": "in_progress", "conclusion": None, "check_suite": {"id": 5}},
+                ]
+            ),
+        ):
+            ok, msg = sync_portfolio_status.check_github_commit_ci("dylanstechmann", "regen-workbench", sha)
+            self.assertFalse(ok)
+            self.assertIn("pending", msg)
+
+        with mock.patch.object(
+            subprocess,
+            "run",
+            _fake_gh(
+                [
+                    {"id": 10, "name": "portable", "status": "completed", "conclusion": "failure", "check_suite": {"id": 5}},
+                    {"id": 25, "name": "portable", "status": "completed", "conclusion": "success", "check_suite": {"id": 5}},
+                ]
+            ),
+        ):
+            ok, _ = sync_portfolio_status.check_github_commit_ci("dylanstechmann", "regen-workbench", sha)
+            self.assertTrue(ok)
+
+        # Truncated pagination (>1000 check-runs) must fail closed, never fail open.
+        truncated_payload = json.dumps(
+            {
+                "total_count": 1005,
+                "check_runs": [{"id": i, "name": f"j{i}", "status": "completed", "conclusion": "success"} for i in range(100)],
+            }
+        )
+        with mock.patch.object(
+            subprocess,
+            "run",
+            mock.MagicMock(
+                return_value=subprocess.CompletedProcess(args=["gh", "api"], returncode=0, stdout=truncated_payload, stderr="")
+            ),
+        ):
+            ok, msg = sync_portfolio_status.check_github_commit_ci("dylanstechmann", "regen-workbench", sha)
+            self.assertFalse(ok)
+            self.assertIn("truncated", msg)
+
+    def test_stale_key_pruning_and_corrupt_unselected_pin_rejection(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            dest = root / "dest-portfolio"
+            (dest / "docs").mkdir(parents=True)
+            shutil.copy2(REPO_ROOT / "docs" / "index.html", dest / "docs" / "index.html")
+            for rid, fdict in _make_synthetic_flagship_files().items():
+                _init_work_and_bare_repo(root, rid, fdict)
+            remotes_dir = root / "remotes"
+
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(
+                    sync_portfolio_status.run_sync(dest_root=dest, remote_base=str(remotes_dir)),
+                    0,
+                )
+
+            # Inject a stale retired repo key and verify --keep-pin-on-skip prunes it cleanly.
+            pin_path = dest / "docs" / "portfolio-pins.json"
+            doc = json.loads(pin_path.read_text(encoding="ascii"))
+            doc["repos"]["retired-legacy-repo"] = {"source_repo": "retired-legacy-repo"}
+            pin_path.write_text(sync_portfolio_status.render_json(doc), encoding="ascii")
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(
+                    sync_portfolio_status.run_sync(
+                        dest_root=dest, remote_base=str(remotes_dir), keep_pin_on_skip=True
+                    ),
+                    0,
+                )
+            cleaned = json.loads(pin_path.read_text(encoding="ascii"))
+            self.assertNotIn("retired-legacy-repo", cleaned["repos"])
+
+            # Corrupt an unselected repo entry and verify partial --repo sync fails closed.
+            cleaned["repos"]["regen-workbench"]["source_commit_sha"] = "not-hex"
+            pin_path.write_text(sync_portfolio_status.render_json(cleaned), encoding="ascii")
+            with contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(
+                    sync_portfolio_status.run_sync(
+                        repo_filter=["base-editing-hub"],
+                        dest_root=dest,
+                        remote_base=str(remotes_dir),
+                    ),
+                    1,
+                )
+
     def test_validate_index_html_catches_graph_slug_hostpath_and_js_errors(self) -> None:
         orig_html = (REPO_ROOT / "docs" / "index.html").read_text(encoding="utf-8")
         with tempfile.TemporaryDirectory() as td:

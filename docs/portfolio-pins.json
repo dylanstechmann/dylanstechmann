@@ -1,0 +1,126 @@
+{
+  "repos": {
+    "artificial-womb-models": {
+      "metadata": {
+        "audit_schema": "dimensionless-transient-bus-failover-hysteresis-audit/1",
+        "decision_count": 26,
+        "gate_count": 10,
+        "human_gestation_prediction": false,
+        "physiologically_calibrated": false,
+        "program_id": "surrogate-free-full-gestation",
+        "roadmap_schema_version": 1,
+        "task_count": 37
+      },
+      "source_commit_sha": "6481f3a9f5c35be92c7e70f52f4cfcd584a84356",
+      "source_files": {
+        "config/program/roadmap.json": {
+          "source_bytes": 166037,
+          "source_sha256": "5a2cdb50c0d104fabb48bf53be2a76ecbd0c76724930ede400c7ea3414798286"
+        },
+        "examples/settlement-007/transient-bus-failover-hysteresis-audit.json": {
+          "source_bytes": 147305,
+          "source_sha256": "21dcbf709260176e50b2c28a685b7e61f672e88590b78b27f4ddb069e7589086"
+        }
+      },
+      "source_ref": "main",
+      "source_repo": "artificial-womb-models"
+    },
+    "base-editing-hub": {
+      "metadata": {
+        "assembly": "GRCh38 + IRGSP-1.0",
+        "bundle_schema_id": "baseevidence-web-bundle/1",
+        "ensembl_release": 116,
+        "in_silico_and_literature_only": true,
+        "loci_count": 26,
+        "modality_supplement_studies": 13,
+        "observation_count": 54,
+        "study_count": 23
+      },
+      "source_commit_sha": "4e74ef6ac5e09f4a900bd1d0cf8004ae190bebf8",
+      "source_files": {
+        "docs/data/hub-bundle.json": {
+          "source_bytes": 198904,
+          "source_sha256": "aca805e5d83d278a7012f82e5a4c3d135500085d4fac54a92320ed564d9f8326"
+        }
+      },
+      "source_ref": "main",
+      "source_repo": "base-editing-hub"
+    },
+    "living-settlement-sim": {
+      "metadata": {
+        "catalog_anchor_count": 38,
+        "catalog_schema": "living-settlement-sim/catalog/1",
+        "companion_pin_schema": "living-settlement-sim/companion-labs-pin/1",
+        "pinned_companion_repo_count": 5,
+        "registered_hub_repo_count": 15,
+        "registry_schema": "living-settlement-hub/registry/1"
+      },
+      "source_commit_sha": "cd7626e148a2320ea13eb1903cfad8188a7e188b",
+      "source_files": {
+        "hub/registry.default.json": {
+          "source_bytes": 19256,
+          "source_sha256": "6b1bfad86393b6d01f90af631174c7217370c3d4efd0e1f06424cf551bcc7c13"
+        },
+        "project/data/catalog.json": {
+          "source_bytes": 49054,
+          "source_sha256": "5a05f9e121ee856b6ff79329f25d8583805af2ccf5df1e285f6c6efc6354c996"
+        },
+        "project/data/companions/companion-labs-pin.json": {
+          "source_bytes": 5406,
+          "source_sha256": "b4b12f47e0f2424a037420adb8a83b680dad1572a6330670a1f59126c35456f3"
+        }
+      },
+      "source_ref": "main",
+      "source_repo": "living-settlement-sim"
+    },
+    "regen-workbench": {
+      "metadata": {
+        "blueprint_count": 13,
+        "finding_count": 42,
+        "focus_track_count": 13,
+        "scientific_review": "not_established_by_this_tool"
+      },
+      "source_commit_sha": "0b2a43afc8418dae5c177b28241c9793248f2b93",
+      "source_files": {
+        "config/research-blueprints.json": {
+          "source_bytes": 151895,
+          "source_sha256": "3573ce9a6e8218854bbf3fd711586ba53a7f40d24a1884ddac856e0710811297"
+        }
+      },
+      "source_ref": "main",
+      "source_repo": "regen-workbench"
+    },
+    "reversible-iris-color-change": {
+      "metadata": {
+        "coupled_scenario_count": 12,
+        "coupled_schema": "reversible-iris-color-change/coupled-pk-optics/1",
+        "human_intervention_authorized": false,
+        "simulation_only": true,
+        "stress_optical_rows": 36,
+        "stress_pulsed_rows": 40,
+        "stress_recycling_rows": 40,
+        "stress_schema": "reversible-iris-color-change/structural-regimen-stress/1",
+        "uncertainty_eval_rows": 512,
+        "uncertainty_schema": "reversible-iris-color-change/pk-optics-uncertainty/1"
+      },
+      "source_commit_sha": "0a9daa2d7b85d3ebb3b2c937e0e809670e4fd6a0",
+      "source_files": {
+        "analysis/coupled-pk-optics-run-2026-12-06/summary.json": {
+          "source_bytes": 8283,
+          "source_sha256": "223b7db04441879c38aa22d256da73aaa42ff6bf64760edb900334083f42d3cc"
+        },
+        "analysis/pk-optics-uncertainty-run-2026-12-06/summary.json": {
+          "source_bytes": 32685,
+          "source_sha256": "fc18958fceb28a19c9a3934a5856bc4d823ea7c8464fac18fb9d8efd1adb3360"
+        },
+        "analysis/structural-regimen-stress-run-2026-12-07/summary.json": {
+          "source_bytes": 110031,
+          "source_sha256": "65327029568a5105db138c3ff303f35e0bc7e4896a54250b83fe2c56a903df38"
+        }
+      },
+      "source_ref": "main",
+      "source_repo": "reversible-iris-color-change"
+    }
+  },
+  "schema": "dylanstechmann/portfolio-pins/1"
+}

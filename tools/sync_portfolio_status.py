@@ -7,9 +7,10 @@ directories and never querying locked-out repositories) and writes canonical
 sorted pure-ASCII pins in `docs/portfolio-pins.json`.
 
 In `--check --offline` mode, validates `docs/portfolio-pins.json` AND verifies
-`docs/index.html` embedded `DATA` JSON (`14` repos, `17` valid edges, `0`
-broken graph edges, `0` stale legacy slugs, and valid JS syntax via
-`node --check`).
+`docs/index.html` embedded `DATA` JSON (`29` public catalog repos, `13`
+verified live GitHub Pages links, `14` Settlement-007 graph repos, `17` valid
+edges, `0` broken graph edges, `0` stale/private/deleted slugs, `0` external
+CDN scripts/stylesheets, and valid JS syntax via `node --check`).
 
 Usage:
   python3 -B tools/sync_portfolio_status.py --remote [--remote-base URL_OR_PATH] [--require-green-ci] [--keep-pin-on-skip] [--repo ID]
@@ -39,6 +40,26 @@ ZERO_GIT_SHA = "0" * 40
 
 EXPECTED_INDEX_REPO_COUNT = 14
 EXPECTED_INDEX_EDGE_COUNT = 17
+EXPECTED_CATALOG_REPO_COUNT = 29
+EXPECTED_LIVE_EXPLORER_COUNT = 13
+
+VERIFIED_LIVE_EXPLORER_IDS: frozenset[str] = frozenset(
+    {
+        "ReaperDelay",
+        "anagen",
+        "base-editing-hub",
+        "bioprinting-workbench",
+        "diaper-changing-machines",
+        "dylanstechmann",
+        "follow-me-drone-agent",
+        "geroscience-compound-atlas",
+        "living-settlement-sim",
+        "machine-cad-agent",
+        "regen-workbench",
+        "reversible-iris-color-change",
+        "roboticThingAvoidance",
+    }
+)
 
 LOCKED_OUT_REPOS: frozenset[str] = frozenset(
     {
@@ -51,6 +72,15 @@ LOCKED_OUT_REPOS: frozenset[str] = frozenset(
 FORBIDDEN_STALE_SLUGS: tuple[str, ...] = (
     "-".join(("iris", "color", "without", "contacts")),
     "-".join(("base", "editing", "evidence")),
+    "-".join(("car", "sim", "data", "pipeline")),
+    "-".join(("ai", "robot", "parenting")),
+    "-".join(("uniStemCourseSimulators", "scope", "guard")),
+)
+
+GITHUB_PAGES_URL_RE = re.compile(r"https://dylanstechmann\.github\.io/([A-Za-z0-9_.-]+)(?:/|(?=['\"`\s)<]))")
+EXTERNAL_CDN_ASSET_RE = re.compile(
+    r"""<(?:script[^>]+src|link[^>]+rel=["'][^"']*stylesheet[^"']*["'][^>]+href)=["']https?://""",
+    re.IGNORECASE,
 )
 
 FORBIDDEN_HOST_TOKENS: tuple[str, ...] = (
@@ -689,7 +719,15 @@ def validate_index_html(index_path: Path) -> list[str]:
 
     for stale in FORBIDDEN_STALE_SLUGS:
         if stale in html:
-            errors.append(f"{INDEX_HTML_REL}: contains stale repository slug {stale!r}")
+            errors.append(f"{INDEX_HTML_REL}: contains stale/excluded repository slug {stale!r}")
+
+    if EXTERNAL_CDN_ASSET_RE.search(html):
+        errors.append(f"{INDEX_HTML_REL}: contains external CDN script or stylesheet (must be zero-CDN offline)")
+
+    for m_pages in GITHUB_PAGES_URL_RE.finditer(html):
+        slug = m_pages.group(1)
+        if slug not in VERIFIED_LIVE_EXPLORER_IDS:
+            errors.append(f"{INDEX_HTML_REL}: links unverified/non-live GitHub Pages slug {slug!r}")
 
     m_data = re.search(r"const\s+DATA\s*=\s*(\{.*?\});\s*\r?\n", html)
     if m_data is None:
@@ -705,6 +743,64 @@ def validate_index_html(index_path: Path) -> list[str]:
     if not isinstance(data, dict):
         errors.append(f"{INDEX_HTML_REL}: embedded DATA must be a JSON object")
         return errors
+
+    catalog = data.get("catalog")
+    catalog_ids: set[str] = set()
+    live_ids: set[str] = set()
+    if not isinstance(catalog, list) or len(catalog) != EXPECTED_CATALOG_REPO_COUNT:
+        actual_cc = len(catalog) if isinstance(catalog, list) else "non-list"
+        errors.append(
+            f"{INDEX_HTML_REL}: expected {EXPECTED_CATALOG_REPO_COUNT} repos in DATA.catalog, got {actual_cc}"
+        )
+    else:
+        for idx, entry in enumerate(catalog):
+            if not isinstance(entry, dict):
+                errors.append(f"{INDEX_HTML_REL}: DATA.catalog[{idx}] must be an object")
+                continue
+            cid = entry.get("id")
+            if not isinstance(cid, str) or not cid.strip():
+                errors.append(f"{INDEX_HTML_REL}: DATA.catalog[{idx}] missing non-empty id")
+                continue
+            if cid in FORBIDDEN_STALE_SLUGS:
+                errors.append(f"{INDEX_HTML_REL}: DATA.catalog[{idx}] uses forbidden slug {cid!r}")
+            if cid in catalog_ids:
+                errors.append(f"{INDEX_HTML_REL}: duplicate repo id {cid!r} in DATA.catalog")
+            catalog_ids.add(cid)
+
+            expected_repo_url = f"https://github.com/dylanstechmann/{cid}"
+            if entry.get("repoUrl") != expected_repo_url:
+                errors.append(
+                    f"{INDEX_HTML_REL}: DATA.catalog[{cid}] repoUrl={entry.get('repoUrl')!r} != {expected_repo_url!r}"
+                )
+
+            for req_str in ("name", "domain", "statusLabel", "summary"):
+                val = entry.get(req_str)
+                if not isinstance(val, str) or not val.strip():
+                    errors.append(f"{INDEX_HTML_REL}: DATA.catalog[{cid}] missing non-empty {req_str}")
+
+            has_live = entry.get("hasLiveExplorer")
+            live_url = entry.get("liveUrl")
+            if not isinstance(has_live, bool):
+                errors.append(f"{INDEX_HTML_REL}: DATA.catalog[{cid}] hasLiveExplorer must be bool")
+            elif has_live:
+                expected_live_url = f"https://dylanstechmann.github.io/{cid}/"
+                if cid not in VERIFIED_LIVE_EXPLORER_IDS:
+                    errors.append(f"{INDEX_HTML_REL}: DATA.catalog[{cid}] marks unverified repo as live")
+                if live_url != expected_live_url:
+                    errors.append(
+                        f"{INDEX_HTML_REL}: DATA.catalog[{cid}] liveUrl={live_url!r} != {expected_live_url!r}"
+                    )
+                live_ids.add(cid)
+            else:
+                if live_url is not None:
+                    errors.append(
+                        f"{INDEX_HTML_REL}: DATA.catalog[{cid}] has hasLiveExplorer=false but non-null liveUrl={live_url!r}"
+                    )
+
+        if len(live_ids) != EXPECTED_LIVE_EXPLORER_COUNT or live_ids != VERIFIED_LIVE_EXPLORER_IDS:
+            errors.append(
+                f"{INDEX_HTML_REL}: live explorer set mismatch (got {len(live_ids)}/{EXPECTED_LIVE_EXPLORER_COUNT})"
+            )
 
     repos = data.get("repos")
     if not isinstance(repos, list) or len(repos) != EXPECTED_INDEX_REPO_COUNT:
@@ -725,6 +821,8 @@ def validate_index_html(index_path: Path) -> list[str]:
                 errors.append(f"{INDEX_HTML_REL}: DATA.repos[{idx}] uses stale id {rid!r}")
             if rid in repo_ids:
                 errors.append(f"{INDEX_HTML_REL}: duplicate repo id {rid!r} in DATA.repos")
+            if catalog_ids and rid not in catalog_ids:
+                errors.append(f"{INDEX_HTML_REL}: DATA.repos[{idx}] id {rid!r} missing from DATA.catalog")
             repo_ids.add(rid)
 
     conns = data.get("connections")
@@ -937,7 +1035,9 @@ def run_check(
 
     print(
         f"OK (pinned-offline): verified {len(selected)} flagship pins in {PORTFOLIO_PINS_REL} "
-        f"and {INDEX_HTML_REL} ({EXPECTED_INDEX_REPO_COUNT} repos, {EXPECTED_INDEX_EDGE_COUNT} edges, node --check OK)"
+        f"and {INDEX_HTML_REL} ({EXPECTED_CATALOG_REPO_COUNT} catalog repos, "
+        f"{EXPECTED_LIVE_EXPLORER_COUNT} live explorers, {EXPECTED_INDEX_REPO_COUNT} graph nodes, "
+        f"{EXPECTED_INDEX_EDGE_COUNT} edges, node --check OK)"
     )
     return 0
 

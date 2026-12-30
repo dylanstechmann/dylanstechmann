@@ -130,6 +130,8 @@ class PortfolioStatusSyncTests(unittest.TestCase):
             rc = sync_portfolio_status.run_check(dest_root=REPO_ROOT)
         self.assertEqual(rc, 0)
         self.assertIn("OK (pinned-offline)", buf.getvalue())
+        self.assertIn("29 catalog repos", buf.getvalue())
+        self.assertIn("13 live explorers", buf.getvalue())
 
         readme_text = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
         self.assertFalse(sync_portfolio_status._has_host_path(readme_text))
@@ -137,6 +139,24 @@ class PortfolioStatusSyncTests(unittest.TestCase):
         self.assertIn("experiments/settlement_runs/", readme_text)
         self.assertNotIn("pending Wave 5 PR", readme_text)
         self.assertNotIn("Wave 6 PR", readme_text)
+        self.assertIn("personal hobby and learning", readme_text.lower())
+        self.assertIn("ai coding", readme_text.lower())
+
+        for forbidden in sync_portfolio_status.FORBIDDEN_STALE_SLUGS:
+            self.assertNotIn(forbidden, readme_text)
+
+        # Verify every live github.io link in README.md is in VERIFIED_LIVE_EXPLORER_IDS (no 404 links)
+        # and that all 13 verified live explorers are linked in README.md.
+        readme_pages_slugs = set(sync_portfolio_status.GITHUB_PAGES_URL_RE.findall(readme_text))
+        self.assertEqual(readme_pages_slugs, set(sync_portfolio_status.VERIFIED_LIVE_EXPLORER_IDS))
+
+        # Verify every repo in docs/index.html DATA.catalog is linked in README.md
+        index_html = (REPO_ROOT / "docs" / "index.html").read_text(encoding="utf-8")
+        m_data = sync_portfolio_status.re.search(r"const\s+DATA\s*=\s*(\{.*?\});\s*\r?\n", index_html)
+        self.assertIsNotNone(m_data)
+        data = json.loads(m_data.group(1))
+        for entry in data["catalog"]:
+            self.assertIn(f"https://github.com/dylanstechmann/{entry['id']}", readme_text)
 
     def test_remote_sync_ci_gate_and_keep_pin_on_skip_against_bare_repos(self) -> None:
         with tempfile.TemporaryDirectory() as td:
@@ -436,6 +456,24 @@ class PortfolioStatusSyncTests(unittest.TestCase):
             idx.write_text(bad_js_html, encoding="utf-8")
             errs = sync_portfolio_status.validate_index_html(idx)
             self.assertTrue(any("node --check failed" in e for e in errs))
+
+            # Unverified/404 github.io link rejected
+            bad_pages_html = orig_html + "\n<!-- https://dylanstechmann.github.io/artificial-womb-models/ -->\n"
+            idx.write_text(bad_pages_html, encoding="utf-8")
+            errs = sync_portfolio_status.validate_index_html(idx)
+            self.assertTrue(any("unverified/non-live GitHub Pages slug" in e for e in errs))
+
+            # Deleted stub / private repo slug rejected
+            for excluded in ("car-sim-data-pipeline", "ai-robot-parenting", "uniStemCourseSimulators-scope-guard"):
+                idx.write_text(orig_html + f"\n<!-- {excluded} -->\n", encoding="utf-8")
+                errs = sync_portfolio_status.validate_index_html(idx)
+                self.assertTrue(any(excluded in e for e in errs))
+
+            # External CDN asset rejected
+            cdn_html = orig_html.replace("</head>", '<script src="https://cdn.example.com/lib.js"></script></head>', 1)
+            idx.write_text(cdn_html, encoding="utf-8")
+            errs = sync_portfolio_status.validate_index_html(idx)
+            self.assertTrue(any("external CDN" in e for e in errs))
 
 
 if __name__ == "__main__":

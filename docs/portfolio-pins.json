@@ -3,19 +3,19 @@
     "artificial-womb-models": {
       "metadata": {
         "audit_schema": "dimensionless-transient-bus-failover-hysteresis-audit/1",
-        "decision_count": 26,
+        "decision_count": 29,
         "gate_count": 10,
         "human_gestation_prediction": false,
         "physiologically_calibrated": false,
         "program_id": "surrogate-free-full-gestation",
         "roadmap_schema_version": 1,
-        "task_count": 37
+        "task_count": 39
       },
-      "source_commit_sha": "6481f3a9f5c35be92c7e70f52f4cfcd584a84356",
+      "source_commit_sha": "58ac292f2cff2780eaf4df306a8d521ca353019c",
       "source_files": {
         "config/program/roadmap.json": {
-          "source_bytes": 166037,
-          "source_sha256": "5a2cdb50c0d104fabb48bf53be2a76ecbd0c76724930ede400c7ea3414798286"
+          "source_bytes": 182807,
+          "source_sha256": "6a4a23890c9e1c73bccf190e114070e72894c8967db4f20f3ed76c9ca86eb902"
         },
         "examples/settlement-007/transient-bus-failover-hysteresis-audit.json": {
           "source_bytes": 147305,
@@ -36,11 +36,11 @@
         "observation_count": 54,
         "study_count": 23
       },
-      "source_commit_sha": "4e74ef6ac5e09f4a900bd1d0cf8004ae190bebf8",
+      "source_commit_sha": "1671b0f6a7d374f91f3b342169e8e0fee9da126b",
       "source_files": {
         "docs/data/hub-bundle.json": {
-          "source_bytes": 198904,
-          "source_sha256": "aca805e5d83d278a7012f82e5a4c3d135500085d4fac54a92320ed564d9f8326"
+          "source_bytes": 217438,
+          "source_sha256": "c2b797826ee5a4d8e9e6bf458f98141ca70442813dffb1e2fb669099ec83e378"
         }
       },
       "source_ref": "main",
@@ -51,23 +51,23 @@
         "catalog_anchor_count": 38,
         "catalog_schema": "living-settlement-sim/catalog/1",
         "companion_pin_schema": "living-settlement-sim/companion-labs-pin/1",
-        "pinned_companion_repo_count": 5,
-        "registered_hub_repo_count": 15,
+        "pinned_companion_repo_count": 12,
+        "registered_hub_repo_count": 17,
         "registry_schema": "living-settlement-hub/registry/1"
       },
-      "source_commit_sha": "cd7626e148a2320ea13eb1903cfad8188a7e188b",
+      "source_commit_sha": "d0a5c66583dceb010007da8a5137cf637bb787be",
       "source_files": {
         "hub/registry.default.json": {
-          "source_bytes": 19256,
-          "source_sha256": "6b1bfad86393b6d01f90af631174c7217370c3d4efd0e1f06424cf551bcc7c13"
+          "source_bytes": 23044,
+          "source_sha256": "78a2f950778a422eec93b04f6a7d5243cc346d9daa5eee62460a63007ce87774"
         },
         "project/data/catalog.json": {
           "source_bytes": 49054,
           "source_sha256": "5a05f9e121ee856b6ff79329f25d8583805af2ccf5df1e285f6c6efc6354c996"
         },
         "project/data/companions/companion-labs-pin.json": {
-          "source_bytes": 5406,
-          "source_sha256": "b4b12f47e0f2424a037420adb8a83b680dad1572a6330670a1f59126c35456f3"
+          "source_bytes": 15977,
+          "source_sha256": "b208ac882887a0da197034c43f3e2e1afc46f76e99bff56759c4501dba95799d"
         }
       },
       "source_ref": "main",
@@ -103,7 +103,7 @@
         "uncertainty_eval_rows": 512,
         "uncertainty_schema": "reversible-iris-color-change/pk-optics-uncertainty/1"
       },
-      "source_commit_sha": "0a9daa2d7b85d3ebb3b2c937e0e809670e4fd6a0",
+      "source_commit_sha": "023c25a5ce09d7cb4af0c3f2a8f112dadbc3463a",
       "source_files": {
         "analysis/coupled-pk-optics-run-2026-12-06/summary.json": {
           "source_bytes": 8283,

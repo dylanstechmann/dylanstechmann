@@ -3,14 +3,33 @@
 
 Fetches committed metadata strictly from remote Git (`main`) into an isolated
 temporary bare repository (`--remote`, touching zero sibling checkout
-directories and never querying locked-out repositories) and writes canonical
-sorted pure-ASCII pins in `docs/portfolio-pins.json`.
+directories and never querying locked-out repositories) and atomically updates
+canonical sorted pure-ASCII pins in `docs/portfolio-pins.json` together with
+embedded `DATA.flagshipPins` and the CSP script hash in `docs/index.html`.
 
 In `--check --offline` mode, validates `docs/portfolio-pins.json` AND verifies
-`docs/index.html` embedded `DATA` JSON (`29` public catalog repos, `13`
-verified live GitHub Pages links, `14` Settlement-007 graph repos, `17` valid
-edges, `0` broken graph edges, `0` stale/private/deleted slugs, `0` external
-CDN scripts/stylesheets, and valid JS syntax via `node --check`).
+`docs/index.html` embedded `DATA` JSON (`29` public catalog repos, all verified
+live GitHub Pages links, exact `DATA.flagshipPins == docs/portfolio-pins.json`
+parity, hash-pinned `<meta http-equiv="Content-Security-Policy">`, `14`
+Settlement-007 graph repos, `17` valid edges, `0` broken graph edges, `0`
+stale/private/deleted slugs, `0` external CDN scripts/stylesheets, and valid JS
+syntax via `node --check`).
+
+Prerequisites:
+  - Python 3.10+ (standard library only)
+  - Node.js (`node --check` is required for `--check --offline` and unit tests)
+  - GitHub CLI (`gh`) when using `--remote --require-green-ci`
+
+Local HTTP preview:
+  python3 -m http.server --directory docs 8000
+  # Open http://127.0.0.1:8000/
+
+Promoting a newly live GitHub Pages explorer:
+  1. Verify https://dylanstechmann.github.io/<slug>/ returns HTTP 200.
+  2. Add `<slug>` to `VERIFIED_LIVE_EXPLORER_IDS` in this script.
+  3. Update `DATA.catalog` and live-explorer counts in `docs/index.html` and
+     the corresponding directory row in `README.md`.
+  4. Run `--check --offline` and `python3 -B -m unittest discover -s tests -v`.
 
 Usage:
   python3 -B tools/sync_portfolio_status.py --remote [--remote-base URL_OR_PATH] [--require-green-ci] [--keep-pin-on-skip] [--repo ID]
@@ -20,6 +39,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import base64
 import hashlib
 import json
 import os
@@ -41,7 +61,6 @@ ZERO_GIT_SHA = "0" * 40
 EXPECTED_INDEX_REPO_COUNT = 14
 EXPECTED_INDEX_EDGE_COUNT = 17
 EXPECTED_CATALOG_REPO_COUNT = 29
-EXPECTED_LIVE_EXPLORER_COUNT = 13
 
 VERIFIED_LIVE_EXPLORER_IDS: frozenset[str] = frozenset(
     {
@@ -60,6 +79,7 @@ VERIFIED_LIVE_EXPLORER_IDS: frozenset[str] = frozenset(
         "roboticThingAvoidance",
     }
 )
+EXPECTED_LIVE_EXPLORER_COUNT = len(VERIFIED_LIVE_EXPLORER_IDS)
 
 LOCKED_OUT_REPOS: frozenset[str] = frozenset(
     {
@@ -79,9 +99,20 @@ FORBIDDEN_STALE_SLUGS: tuple[str, ...] = (
 
 GITHUB_PAGES_URL_RE = re.compile(r"https://dylanstechmann\.github\.io/([A-Za-z0-9_.-]+)(?:/|(?=['\"`\s)<]))")
 EXTERNAL_CDN_ASSET_RE = re.compile(
-    r"""<(?:script[^>]+src|link[^>]+rel=["'][^"']*stylesheet[^"']*["'][^>]+href)=["']https?://""",
+    r"""<script\b[^>]*\bsrc\s*=\s*["']?(?:https?:)?//"""
+    r"""|<link\b(?=(?:[^>]*\brel\s*=\s*["'][^"']*(?:stylesheet|preload|modulepreload)[^"']*["']))[^>]*\bhref\s*=\s*["']?(?:https?:)?//""",
     re.IGNORECASE,
 )
+EMBEDDED_DATA_RE = re.compile(r"(const\s+DATA\s*=\s*)(\{.*?\})(;\s*\r?\n)")
+SCRIPT_BLOCK_RE = re.compile(r"<script(?:\s[^>]*)?>(.*?)</script>", flags=re.DOTALL)
+CSP_META_RE = re.compile(
+    r"""(<meta\s+http-equiv=["']Content-Security-Policy["']\s+content=(["']))(.*?)(\2\s*/?>)""",
+    re.IGNORECASE,
+)
+CSP_SCRIPT_SRC_RE = re.compile(r"(script-src\s+)([^;]+)", re.IGNORECASE)
+CSP_SHA256_TOKEN_RE = re.compile(r"'(sha256-[A-Za-z0-9+/=]+)'")
+GIT_FETCH_TIMEOUT_SECONDS = 120
+GIT_LOCAL_TIMEOUT_SECONDS = 30
 
 FORBIDDEN_HOST_TOKENS: tuple[str, ...] = (
     "/" + "workspace/",
@@ -345,46 +376,62 @@ def fetch_remote_commit_into_bare(bare_dir: Path, remote_url: str, ref: str, lab
     normalized_ref = normalize_remote_fetch_ref(ref)
     git_env = {**os.environ, "GIT_TERMINAL_PROMPT": "0"}
 
-    init_proc = subprocess.run(
-        ["git", "-C", str(bare_dir), "init", "--bare", "--quiet"],
-        capture_output=True,
-        text=True,
-        check=False,
-        env=git_env,
-    )
+    try:
+        init_proc = subprocess.run(
+            ["git", "-C", str(bare_dir), "init", "--bare", "--quiet"],
+            capture_output=True,
+            text=True,
+            check=False,
+            env=git_env,
+            timeout=GIT_LOCAL_TIMEOUT_SECONDS,
+        )
+    except subprocess.TimeoutExpired as exc:
+        raise RuntimeError(
+            f"Timed out initializing temporary bare git cache for {label}"
+        ) from exc
     if init_proc.returncode != 0:
         raise RuntimeError(f"Failed to initialize temporary bare git cache for {label}: {init_proc.stderr.strip()}")
 
-    fetch_proc = subprocess.run(
-        [
-            "git",
-            "-C",
-            str(bare_dir),
-            "-c",
-            "protocol.version=2",
-            "fetch",
-            "--depth=1",
-            "--no-tags",
-            validated_url,
-            normalized_ref,
-        ],
-        capture_output=True,
-        text=True,
-        check=False,
-        env=git_env,
-    )
+    try:
+        fetch_proc = subprocess.run(
+            [
+                "git",
+                "-C",
+                str(bare_dir),
+                "-c",
+                "protocol.version=2",
+                "fetch",
+                "--depth=1",
+                "--no-tags",
+                validated_url,
+                normalized_ref,
+            ],
+            capture_output=True,
+            text=True,
+            check=False,
+            env=git_env,
+            timeout=GIT_FETCH_TIMEOUT_SECONDS,
+        )
+    except subprocess.TimeoutExpired as exc:
+        raise RuntimeError(
+            f"Timed out after {GIT_FETCH_TIMEOUT_SECONDS}s fetching remote ref {normalized_ref!r} for {label}"
+        ) from exc
     if fetch_proc.returncode != 0:
         raise RuntimeError(
             f"Failed to fetch remote ref {normalized_ref!r} for {label}: {fetch_proc.stderr.strip()}"
         )
 
-    rev_proc = subprocess.run(
-        ["git", "-C", str(bare_dir), "rev-parse", "--verify", "FETCH_HEAD^{commit}"],
-        capture_output=True,
-        text=True,
-        check=False,
-        env=git_env,
-    )
+    try:
+        rev_proc = subprocess.run(
+            ["git", "-C", str(bare_dir), "rev-parse", "--verify", "FETCH_HEAD^{commit}"],
+            capture_output=True,
+            text=True,
+            check=False,
+            env=git_env,
+            timeout=GIT_LOCAL_TIMEOUT_SECONDS,
+        )
+    except subprocess.TimeoutExpired as exc:
+        raise RuntimeError(f"Timed out resolving FETCH_HEAD commit for {label}") from exc
     if rev_proc.returncode != 0:
         raise RuntimeError(f"Failed to resolve FETCH_HEAD commit for {label}: {rev_proc.stderr.strip()}")
     sha = rev_proc.stdout.strip().lower()
@@ -394,11 +441,15 @@ def fetch_remote_commit_into_bare(bare_dir: Path, remote_url: str, ref: str, lab
 
 
 def read_git_blob(bare_dir: Path, commit_sha: str, repo_rel: str, label: str) -> bytes:
-    proc = subprocess.run(
-        ["git", "-C", str(bare_dir), "show", f"{commit_sha}:{repo_rel}"],
-        capture_output=True,
-        check=False,
-    )
+    try:
+        proc = subprocess.run(
+            ["git", "-C", str(bare_dir), "show", f"{commit_sha}:{repo_rel}"],
+            capture_output=True,
+            check=False,
+            timeout=GIT_LOCAL_TIMEOUT_SECONDS,
+        )
+    except subprocess.TimeoutExpired as exc:
+        raise RuntimeError(f"Timed out reading git object {commit_sha[:12]}:{repo_rel} in {label}") from exc
     if proc.returncode != 0:
         err = proc.stderr.decode("utf-8", errors="replace").strip()
         raise RuntimeError(f"Missing git object {commit_sha[:12]}:{repo_rel} in {label}: {err}")
@@ -703,13 +754,48 @@ def _build_repo_pin_entry(repo_id: str, bare_dir: Path, commit_sha: str, source_
     return entry
 
 
-def validate_index_html(index_path: Path) -> list[str]:
-    if not index_path.is_file():
-        return [f"missing {INDEX_HTML_REL}"]
-    try:
-        html = index_path.read_text(encoding="utf-8")
-    except (OSError, UnicodeDecodeError) as exc:
-        return [f"cannot read {INDEX_HTML_REL} as UTF-8: {exc}"]
+def compute_csp_sha256(script_body: str) -> str:
+    digest = hashlib.sha256(script_body.encode("utf-8")).digest()
+    return "sha256-" + base64.b64encode(digest).decode("ascii")
+
+
+def update_index_html_flagship_pins(html: str, repos_pin: dict[str, Any]) -> str:
+    """Update embedded DATA.flagshipPins and refresh the CSP script-src SHA-256 hash."""
+    m_data = EMBEDDED_DATA_RE.search(html)
+    if m_data is None:
+        raise ValueError(f"{INDEX_HTML_REL}: missing embedded 'const DATA = {{...}};' JSON payload")
+    data = json.loads(m_data.group(2), parse_constant=_reject_json_constant)
+    if not isinstance(data, dict):
+        raise ValueError(f"{INDEX_HTML_REL}: embedded DATA must be a JSON object")
+
+    ordered_pins = {rid: repos_pin[rid] for rid in sorted(repos_pin.keys())}
+    data["flagshipPins"] = ordered_pins
+    new_json = json.dumps(data, separators=(",", ":"), ensure_ascii=True, allow_nan=False)
+    updated_html = html[: m_data.start(2)] + new_json + html[m_data.end(2) :]
+
+    scripts = SCRIPT_BLOCK_RE.findall(updated_html)
+    if not scripts:
+        raise ValueError(f"{INDEX_HTML_REL}: no inline <script> block found")
+    script_hashes = " ".join(f"'{compute_csp_sha256(s)}'" for s in scripts)
+
+    m_csp = CSP_META_RE.search(updated_html)
+    if m_csp is not None:
+        csp_val = m_csp.group(3)
+        if CSP_SCRIPT_SRC_RE.search(csp_val):
+            new_csp_val = CSP_SCRIPT_SRC_RE.sub(lambda m: f"{m.group(1)}{script_hashes}", csp_val, count=1)
+        else:
+            sep = "" if csp_val.rstrip().endswith(";") else "; "
+            new_csp_val = f"{csp_val.rstrip()}{sep}script-src {script_hashes};"
+        updated_html = (
+            updated_html[: m_csp.start(3)] + new_csp_val + updated_html[m_csp.end(3) :]
+        )
+    return updated_html
+
+
+def validate_index_html_content(
+    html: str,
+    expected_flagship_pins: dict[str, Any] | None = None,
+) -> list[str]:
     if not html.strip():
         return [f"empty {INDEX_HTML_REL}"]
 
@@ -727,15 +813,19 @@ def validate_index_html(index_path: Path) -> list[str]:
     for m_pages in GITHUB_PAGES_URL_RE.finditer(html):
         slug = m_pages.group(1)
         if slug not in VERIFIED_LIVE_EXPLORER_IDS:
-            errors.append(f"{INDEX_HTML_REL}: links unverified/non-live GitHub Pages slug {slug!r}")
+            errors.append(
+                f"{INDEX_HTML_REL}: links unverified/non-live GitHub Pages slug {slug!r} "
+                f"(after verifying HTTP 200 on GitHub Pages, add {slug!r} to VERIFIED_LIVE_EXPLORER_IDS "
+                f"in tools/sync_portfolio_status.py and update docs/index.html + README.md)"
+            )
 
-    m_data = re.search(r"const\s+DATA\s*=\s*(\{.*?\});\s*\r?\n", html)
+    m_data = EMBEDDED_DATA_RE.search(html)
     if m_data is None:
         errors.append(f"{INDEX_HTML_REL}: missing embedded 'const DATA = {{...}};' JSON payload")
         return errors
 
     try:
-        data = json.loads(m_data.group(1), parse_constant=_reject_json_constant)
+        data = json.loads(m_data.group(2), parse_constant=_reject_json_constant)
     except ValueError as exc:
         errors.append(f"{INDEX_HTML_REL}: invalid embedded DATA JSON: {exc}")
         return errors
@@ -743,6 +833,15 @@ def validate_index_html(index_path: Path) -> list[str]:
     if not isinstance(data, dict):
         errors.append(f"{INDEX_HTML_REL}: embedded DATA must be a JSON object")
         return errors
+
+    embedded_pins = data.get("flagshipPins")
+    if not isinstance(embedded_pins, dict):
+        errors.append(f"{INDEX_HTML_REL}: missing or non-object DATA.flagshipPins")
+    elif expected_flagship_pins is not None and embedded_pins != expected_flagship_pins:
+        errors.append(
+            f"{INDEX_HTML_REL}: DATA.flagshipPins does not match {PORTFOLIO_PINS_REL} repos "
+            "(re-run python3 -B tools/sync_portfolio_status.py --remote to sync both files)"
+        )
 
     catalog = data.get("catalog")
     catalog_ids: set[str] = set()
@@ -843,10 +942,30 @@ def validate_index_html(index_path: Path) -> list[str]:
             elif src == dst:
                 errors.append(f"{INDEX_HTML_REL}: self-loop graph edge at index {idx}: {src!r}")
 
-    scripts = re.findall(r"<script(?:\s[^>]*)?>(.*?)</script>", html, flags=re.DOTALL)
+    scripts = SCRIPT_BLOCK_RE.findall(html)
     if not scripts:
         errors.append(f"{INDEX_HTML_REL}: no inline <script> block found")
         return errors
+
+    m_csp = CSP_META_RE.search(html)
+    if m_csp is None:
+        errors.append(f"{INDEX_HTML_REL}: missing hash-pinned Content-Security-Policy <meta> tag")
+    else:
+        csp_content = m_csp.group(3)
+        m_script_src = CSP_SCRIPT_SRC_RE.search(csp_content)
+        if m_script_src is None:
+            errors.append(f"{INDEX_HTML_REL}: Content-Security-Policy missing script-src directive")
+        else:
+            script_src_val = m_script_src.group(2)
+            if "'unsafe-inline'" in script_src_val.lower() or "'unsafe-eval'" in script_src_val.lower():
+                errors.append(f"{INDEX_HTML_REL}: Content-Security-Policy script-src must not allow unsafe-inline/unsafe-eval")
+            declared_hashes = set(CSP_SHA256_TOKEN_RE.findall(script_src_val))
+            actual_hashes = {compute_csp_sha256(s) for s in scripts}
+            if declared_hashes != actual_hashes:
+                errors.append(
+                    f"{INDEX_HTML_REL}: Content-Security-Policy script-src SHA-256 hash mismatch "
+                    f"(declared {sorted(declared_hashes)}, actual {sorted(actual_hashes)})"
+                )
 
     combined_js = "\n;\n".join(scripts) + "\n"
     tmp_js_path: Path | None = None
@@ -870,6 +989,19 @@ def validate_index_html(index_path: Path) -> list[str]:
             tmp_js_path.unlink(missing_ok=True)
 
     return errors
+
+
+def validate_index_html(
+    index_path: Path,
+    expected_flagship_pins: dict[str, Any] | None = None,
+) -> list[str]:
+    if not index_path.is_file():
+        return [f"missing {INDEX_HTML_REL}"]
+    try:
+        html = index_path.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError) as exc:
+        return [f"cannot read {INDEX_HTML_REL} as UTF-8: {exc}"]
+    return validate_index_html_content(html, expected_flagship_pins=expected_flagship_pins)
 
 
 def run_sync(
@@ -975,9 +1107,33 @@ def run_sync(
         print(f"ERROR: invalid generated {PORTFOLIO_PINS_REL}: {exc}", file=sys.stderr)
         return 1
 
+    index_path = dest / INDEX_HTML_REL
+    updated_index_bytes: bytes | None = None
+    if index_path.is_file():
+        try:
+            orig_html = index_path.read_text(encoding="utf-8")
+            updated_html = update_index_html_flagship_pins(orig_html, pin_payload["repos"])
+        except Exception as exc:
+            print(f"ERROR: failed to update embedded flagshipPins in {INDEX_HTML_REL}: {exc}", file=sys.stderr)
+            return 1
+        index_errs = validate_index_html_content(
+            updated_html, expected_flagship_pins=pin_payload["repos"]
+        )
+        if index_errs:
+            for err in index_errs:
+                print(f"ERROR: {err}", file=sys.stderr)
+            return 1
+        updated_index_bytes = updated_html.encode("utf-8")
+
     write_bytes_atomic(pin_path, pin_bytes)
+    if updated_index_bytes is not None:
+        write_bytes_atomic(index_path, updated_index_bytes)
     skip_suffix = f", {skipped_count} skipped (kept existing pins)" if skipped_count else ""
-    print(f"SYNCED ({len(selected)} flagship repos{skip_suffix}): wrote {PORTFOLIO_PINS_REL} ({len(pin_bytes)} bytes)")
+    index_suffix = f" and {INDEX_HTML_REL}" if updated_index_bytes is not None else ""
+    print(
+        f"SYNCED ({len(selected)} flagship repos{skip_suffix}): "
+        f"wrote {PORTFOLIO_PINS_REL} ({len(pin_bytes)} bytes){index_suffix}"
+    )
     return 0
 
 
@@ -1026,7 +1182,7 @@ def run_check(
     for rid in selected:
         errors.extend(_validate_pin_entry(rid, repos_map.get(rid)))
 
-    errors.extend(validate_index_html(index_path))
+    errors.extend(validate_index_html(index_path, expected_flagship_pins=repos_map))
 
     if errors:
         for err in errors:

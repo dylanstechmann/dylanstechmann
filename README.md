@@ -86,7 +86,13 @@ All **29** active public repositories grouped by domain (excluding private repos
 
 ## Portfolio Verification & Open-Source Credits
 
-- **Zero-touch pin verification (`tools/sync_portfolio_status.py` & `docs/portfolio-pins.json`):** Validates committed flagship metadata pins and `docs/index.html` catalog, live-link, architecture-graph, and JavaScript syntax invariants strictly offline (`python3 -B tools/sync_portfolio_status.py --check --offline`) without reading sibling workspace directories. Periodic cross-repo refreshes pull committed objects from GitHub into an isolated temporary bare cache (`--remote --require-green-ci --keep-pin-on-skip`).
+- **Zero-touch pin verification (`tools/sync_portfolio_status.py` & `docs/portfolio-pins.json`):** Validates committed flagship metadata pins and `docs/index.html` catalog, live-link, `DATA.flagshipPins` parity, hash-pinned CSP, architecture-graph, and JavaScript syntax invariants strictly offline (`python3 -B tools/sync_portfolio_status.py --check --offline`) without reading sibling workspace directories. Periodic cross-repo refreshes pull committed objects from GitHub into an isolated temporary bare cache (`--remote --require-green-ci --keep-pin-on-skip`) and update both `docs/portfolio-pins.json` and embedded `DATA.flagshipPins` (plus the CSP script hash) in `docs/index.html`.
+- **Prerequisites & Local HTTP Preview:** Requires Python 3.10+ (standard library only) and **Node.js** (`node` is required by `--check --offline` and the test suite; `gh` CLI is required for `--remote --require-green-ci`). Preview the Portfolio Explorer locally over HTTP (which also enables live `docs/portfolio-pins.json` hydration):
+  ```bash
+  python3 -m http.server --directory docs 8000
+  # Open http://127.0.0.1:8000/
+  ```
+- **Promoting a New Live Explorer:** After confirming a repository's GitHub Pages site returns HTTP 200, add its slug to `VERIFIED_LIVE_EXPLORER_IDS` in `tools/sync_portfolio_status.py`, update `DATA.catalog` (`hasLiveExplorer`, `liveUrl`, `statusLabel`) and live-explorer counters in `docs/index.html`, update the directory link in `README.md`, and verify with `python3 -B tools/sync_portfolio_status.py --check --offline && python3 -B -m unittest discover -s tests -v`.
 - **External Research, Datasets & Software Credits:** These hobby projects build on open-source ecosystems and public research including Godot Engine, Jolt Physics, MuJoCo (`@mujoco/mujoco`), MyoHub MyoSim (`myofullbody`), Three.js, `@google/model-viewer`, OpenSCAD, Blender, RDKit, SciPy, NumPy, AnnData, Matplotlib, Ensembl, Europe PMC, RCSB PDB, AlphaFold DB, `GSE199013` (van Zyl et al.), Sarna & Swartz (1988), and CIE 1931 colorimetry.
 
 *All simulations, virtual-cell dry-run fixtures, CAD/hardware concepts, and trade models are synthetic/illustrative and predominantly agent-run pending manual owner review.*
